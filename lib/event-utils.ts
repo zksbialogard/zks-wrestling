@@ -43,11 +43,14 @@ export function formatEventDate(value: string) {
 }
 
 export function formatEventDateRange(eventDate: string, endDate?: string | null) {
-  if (!endDate || endDate.slice(0, 10) === eventDate.slice(0, 10)) {
+  const start = eventDate.slice(0, 10);
+  const end = endDate?.slice(0, 10);
+
+  if (!end || end === start || end < start) {
     return formatEventDate(eventDate);
   }
 
-  return `${formatEventDate(eventDate)} – ${formatEventDate(endDate)}`;
+  return `${formatEventDate(eventDate)} – ${formatEventDate(endDate!)}`;
 }
 
 export function isEventRegistrationEnabled(event: Event): boolean {

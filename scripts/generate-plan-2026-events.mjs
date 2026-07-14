@@ -51,6 +51,16 @@ function parseAgeCategory(text) {
   return null;
 }
 
+const ZGRUPOWANIE_END_DATES = {
+  borowice: "2026-07-22",
+  pieczyska: "2026-08-25",
+};
+
+function zgrupowanieEndDate(location) {
+  const key = location.trim().toLowerCase();
+  return ZGRUPOWANIE_END_DATES[key] || null;
+}
+
 function isZgrupowanie(text) {
   return /zgrupowanie/i.test(text);
 }
@@ -71,7 +81,7 @@ function toEventPayload(rawText, eventDate) {
       title: `Zgrupowanie — ${location}`,
       location,
       event_date: eventDate,
-      end_date: null,
+      end_date: zgrupowanieEndDate(location),
       event_type: "zgrupowanie",
       age_category: null,
       season: 2026,

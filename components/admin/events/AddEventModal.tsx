@@ -169,7 +169,7 @@ export default function AddEventModal({ open, onClose, onCreated }: Props) {
             eventType={extra.eventType}
           />
 
-          <EventExtraFields value={extra} onChange={setExtra} />
+          <EventExtraFields value={extra} onChange={setExtra} eventStartDate={eventDate} />
 
           <label className="flex items-center gap-3 text-sm text-zks-text">
             <input

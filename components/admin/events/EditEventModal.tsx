@@ -183,7 +183,7 @@ export default function EditEventModal({ open, event, onClose, onUpdated }: Prop
             eventType={extra.eventType}
           />
 
-          <EventExtraFields value={extra} onChange={setExtra} />
+          <EventExtraFields value={extra} onChange={setExtra} eventStartDate={eventDate} />
       </ModalBody>
 
       <ModalFooter>

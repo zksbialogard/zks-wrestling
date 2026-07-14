@@ -50,7 +50,7 @@ export default function ImportPlan2026Button({ onImported }: Props) {
       }
 
       toast.success(
-        `Plan 2026: dodano ${result.result.inserted}, pominięto ${result.result.skipped}.`
+        `Plan 2026: dodano ${result.result.inserted}, zaktualizowano ${result.result.updated}, pominięto ${result.result.skipped}.`
       );
 
       if (result.result.errors?.length) {

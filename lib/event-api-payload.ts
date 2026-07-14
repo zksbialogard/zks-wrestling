@@ -14,6 +14,28 @@ export type EventPayload = {
   registrations_enabled?: boolean | null;
 };
 
+function dateKey(value: string) {
+  return value.slice(0, 10);
+}
+
+export function sanitizeEventEndDate(
+  eventDate: string,
+  endDate?: string | null
+): string | null {
+  if (!endDate) {
+    return null;
+  }
+
+  const start = dateKey(eventDate);
+  const end = dateKey(endDate);
+
+  if (end < start) {
+    return null;
+  }
+
+  return end;
+}
+
 export function normalizeEventPayload(body: unknown): EventPayload | null {
   if (!body || typeof body !== "object") {
     return null;
@@ -33,13 +55,15 @@ export function normalizeEventPayload(body: unknown): EventPayload | null {
   const eventType =
     input.event_type && isEventType(input.event_type) ? input.event_type : "zawody";
 
+  const eventDate = input.event_date.slice(0, 10);
+
   return {
     title: input.title.trim(),
     location: input.location.trim(),
-    event_date: input.event_date.slice(0, 10),
+    event_date: eventDate,
     registration_deadline: input.registration_deadline.slice(0, 10),
     event_type: eventType,
-    end_date: input.end_date ? input.end_date.slice(0, 10) : null,
+    end_date: sanitizeEventEndDate(eventDate, input.end_date),
     age_category: input.age_category?.trim() || null,
     season: typeof input.season === "number" ? input.season : null,
     notes: input.notes?.trim() || null,

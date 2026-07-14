@@ -13,11 +13,12 @@ type EventExtraFieldsState = {
 type Props = {
   value: EventExtraFieldsState;
   onChange: (value: EventExtraFieldsState) => void;
+  eventStartDate?: string;
 };
 
 export type { EventExtraFieldsState };
 
-export default function EventExtraFields({ value, onChange }: Props) {
+export default function EventExtraFields({ value, onChange, eventStartDate }: Props) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
@@ -58,6 +59,7 @@ export default function EventExtraFields({ value, onChange }: Props) {
         <input
           type="date"
           value={value.endDate}
+          min={eventStartDate || undefined}
           onChange={(e) => onChange({ ...value, endDate: e.target.value })}
           className="w-full rounded-lg border border-zks-gold-mid/30 bg-zks-black px-4 py-3 text-white outline-none"
         />
