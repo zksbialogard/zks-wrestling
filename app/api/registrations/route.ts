@@ -42,6 +42,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Brak autoryzacji." }, { status: 401 });
     }
 
+    if (user.profile.rola === "gosc") {
+      return NextResponse.json(
+        { error: "Gość może tylko przeglądać stronę — zaloguj się jako rodzic." },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
 
     if (!body.eventId || !body.childId) {

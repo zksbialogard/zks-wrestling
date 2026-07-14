@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { onAuthStateChanged } from "firebase/auth";
 import {
   ArrowLeft,
   CalendarDays,
@@ -16,8 +15,9 @@ import { toast } from "sonner";
 
 import EventsLoadingState from "@/components/events/EventsLoadingState";
 import PublicEventStatusBadge from "@/components/events/PublicEventStatusBadge";
+import { useAuth } from "@/components/auth/AuthProvider";
 import { loadChildrenForParent } from "@/lib/children-client";
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase";
 import {
   formatEventDate,
   getEventRegistrationStatus,
@@ -32,6 +32,7 @@ import {
   submitRegistration,
   type RegistrationItem,
 } from "@/lib/registrations-client";
+import { canRegisterForEvents, isGuestRole } from "@/lib/user-roles";
 
 interface Child {
   id: string;
@@ -45,6 +46,7 @@ interface Child {
 export default function ZgloszenieNaZawodyPage() {
   const params = useParams();
   const eventId = String(params.id);
+  const { user, profile, ready, loadingProfile } = useAuth();
 
   const [event, setEvent] = useState<Event | null>(null);
   const [eventLoading, setEventLoading] = useState(true);
@@ -54,7 +56,9 @@ export default function ZgloszenieNaZawodyPage() {
   const [registeringId, setRegisteringId] = useState<string | null>(null);
   const [bulkRegistering, setBulkRegistering] = useState(false);
   const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  const isGuest = isGuestRole(profile?.rola);
+  const canRegisterChildren = canRegisterForEvents(profile?.rola);
 
   useEffect(() => {
     async function loadEvent() {
@@ -72,10 +76,12 @@ export default function ZgloszenieNaZawodyPage() {
   }, [eventId]);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      setIsLoggedIn(Boolean(user));
+    if (!ready) {
+      return;
+    }
 
-      if (!user) {
+    async function loadUserData() {
+      if (!user || !canRegisterChildren) {
         setChildren([]);
         setRegistrations([]);
         setLoadingChildren(false);
@@ -83,10 +89,10 @@ export default function ZgloszenieNaZawodyPage() {
       }
 
       await Promise.all([loadChildren(user.uid), loadRegistrations()]);
-    });
+    }
 
-    return () => unsubscribe();
-  }, [eventId]);
+    void loadUserData();
+  }, [ready, user, canRegisterChildren, eventId]);
 
   const loadChildren = async (uid: string) => {
     try {
@@ -315,7 +321,22 @@ export default function ZgloszenieNaZawodyPage() {
           )}
         </div>
 
-        {!isLoggedIn ? (
+        {!ready || loadingProfile || loadingChildren ? (
+          <div className="mt-6">
+            <EventsLoadingState />
+          </div>
+        ) : isGuest ? (
+          <div className="zks-card mt-6 rounded-2xl p-8 text-center">
+            <UserRound className="mx-auto h-10 w-10 text-zks-gold-mid" />
+            <p className="mt-4 text-zks-text-muted">
+              Tryb gościa pozwala tylko przeglądać stronę klubu. Aby zgłosić dziecko na zawody,
+              zaloguj się jako rodzic.
+            </p>
+            <Link href="/login" className="zks-btn-primary mt-6 inline-flex px-6 py-3 text-sm">
+              Zaloguj się jako rodzic
+            </Link>
+          </div>
+        ) : !user ? (
           <div className="zks-card mt-6 rounded-2xl p-8 text-center">
             <UserRound className="mx-auto h-10 w-10 text-zks-gold-mid" />
             <p className="mt-4 text-zks-text-muted">
@@ -325,9 +346,11 @@ export default function ZgloszenieNaZawodyPage() {
               Zaloguj się
             </Link>
           </div>
-        ) : loadingChildren ? (
-          <div className="mt-6">
-            <EventsLoadingState />
+        ) : !canRegisterChildren ? (
+          <div className="zks-card mt-6 rounded-2xl p-8 text-center">
+            <p className="text-zks-text-muted">
+              Zgłoszenia dzieci na zawody są dostępne tylko dla konta rodzica.
+            </p>
           </div>
         ) : children.length === 0 ? (
           <div className="zks-card mt-6 rounded-2xl p-8 text-center">

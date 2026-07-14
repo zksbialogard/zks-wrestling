@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ClipboardList, Loader2, Trophy, UserRound, Users } from "lucide-react";
+import { ClipboardList, Eye, Loader2, Trophy, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -81,6 +81,27 @@ export default function AdminDashboard() {
             }
           />
         </Link>
+      </div>
+
+      <div className="panel-grid-admin">
+        <StatCard
+          title="Konta gości"
+          value={loading ? "—" : stats?.guestSessionCount ?? 0}
+          subtitle="Unikalne sesje anonimowe"
+          icon={loading ? <Loader2 className="h-7 w-7 animate-spin" /> : <Eye size={28} />}
+        />
+        <StatCard
+          title="Wejścia gości"
+          value={loading ? "—" : stats?.guestLoginTotal ?? 0}
+          subtitle="Łączna liczba logowań w trybie gościa"
+          icon={loading ? <Loader2 className="h-7 w-7 animate-spin" /> : <Eye size={28} />}
+        />
+        <StatCard
+          title="Gość — dziś"
+          value={loading ? "—" : stats?.guestLoginsToday ?? 0}
+          subtitle="Logowania gościa dzisiaj"
+          icon={loading ? <Loader2 className="h-7 w-7 animate-spin" /> : <Eye size={28} />}
+        />
       </div>
 
       <PanelSection>

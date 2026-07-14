@@ -38,6 +38,10 @@ export function isGuestRole(rola?: string): boolean {
   return rola === "gosc";
 }
 
+export function canRegisterForEvents(rola?: string): boolean {
+  return rola === "rodzic" || rola === "trener";
+}
+
 export function canAccessPanel(rola?: string): boolean {
   return (
     rola === "admin" ||

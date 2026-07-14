@@ -6,6 +6,7 @@ import EventCalendarFilters, {
   type CalendarFilter,
 } from "@/components/events/EventCalendarFilters";
 import EventTypeBadge from "@/components/events/EventTypeBadge";
+import { useAuth } from "@/components/auth/AuthProvider";
 import {
   daysUntilEvent,
   dedupeEventsByDateAndTitle,
@@ -22,6 +23,7 @@ import {
   isEventRegistrationEnabled,
 } from "@/lib/event-utils";
 import type { Event } from "@/lib/events";
+import { canRegisterForEvents } from "@/lib/user-roles";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, MapPin } from "lucide-react";
 
@@ -31,6 +33,8 @@ type Props = {
 
 export default function EventsCalendarView({ events }: Props) {
   const [filter, setFilter] = useState<CalendarFilter>("all");
+  const { profile } = useAuth();
+  const canRegister = canRegisterForEvents(profile?.rola);
 
   const filteredEvents = useMemo(() => {
     const unique = dedupeEventsByDateAndTitle(events).filter((event) =>
@@ -129,7 +133,7 @@ export default function EventsCalendarView({ events }: Props) {
                       </div>
 
                       <div className="shrink-0 sm:self-center">
-                        {registrationEnabled && status === "open" ? (
+                        {registrationEnabled && status === "open" && canRegister ? (
                           <Link
                             href={`/zawody/${event.id}`}
                             className="zks-btn-primary inline-flex w-full items-center justify-center gap-2 px-5 py-3 text-xs sm:w-auto"
