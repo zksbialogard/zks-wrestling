@@ -8,8 +8,10 @@ import {
 } from "./event-utils";
 import type { Event } from "./events";
 import { getEvents } from "./events-server";
+import { getAppVisitStats } from "./app-visit-stats";
 import { listAllRegistrations } from "./registrations-db";
 import { normalizeRegistrationStatus } from "./registration-types";
+import type { DailyVisitEntry } from "./daily-visits-utils";
 
 const firebaseConfig = {
   apiKey:
@@ -27,57 +29,6 @@ function getDb() {
   return getFirestore(app);
 }
 
-type GuestLoginStatsDoc = {
-  total?: number;
-  today?: number;
-  todayDate?: string;
-};
-
-async function fetchGuestLoginStatsDoc(): Promise<GuestLoginStatsDoc | null> {
-  try {
-    const response = await fetch(
-      `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents/stats/guest_logins`,
-      {
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": firebaseConfig.apiKey,
-        },
-        cache: "no-store",
-      }
-    );
-
-    if (response.status === 404) {
-      return null;
-    }
-
-    if (!response.ok) {
-      console.error("fetchGuestLoginStatsDoc:", response.status);
-      return null;
-    }
-
-    const data = (await response.json()) as {
-      fields?: {
-        total?: { integerValue?: string };
-        today?: { integerValue?: string };
-        todayDate?: { stringValue?: string };
-      };
-    };
-
-    return {
-      total: data.fields?.total?.integerValue
-        ? Number(data.fields.total.integerValue)
-        : undefined,
-      today: data.fields?.today?.integerValue
-        ? Number(data.fields.today.integerValue)
-        : undefined,
-      todayDate: data.fields?.todayDate?.stringValue,
-    };
-  } catch (error) {
-    console.error("fetchGuestLoginStatsDoc:", error);
-    return null;
-  }
-}
-
 export type AdminDashboardEvent = {
   id: string;
   title: string;
@@ -92,9 +43,8 @@ export type AdminDashboardStats = {
   athleteCount: number;
   parentCount: number;
   athleteAccountCount: number;
-  guestSessionCount: number;
-  guestLoginTotal: number;
-  guestLoginsToday: number;
+  dailyVisitsToday: number;
+  dailyVisitHistory: DailyVisitEntry[];
   upcomingEventCount: number;
   pendingRegistrationCount: number;
   upcomingEvents: AdminDashboardEvent[];
@@ -142,52 +92,29 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const db = getDb();
   const today = startOfToday();
 
-  const [childrenSnapshot, usersSnapshot, events, registrations, guestStatsDoc] =
+  const [childrenSnapshot, usersSnapshot, events, registrations, visitStats] =
     await Promise.all([
       getDocs(collection(db, "children")),
       getDocs(collection(db, "users")),
       getEvents(),
       listAllRegistrations(),
-      fetchGuestLoginStatsDoc(),
+      getAppVisitStats(),
     ]);
 
   let parentCount = 0;
   let athleteAccountCount = 0;
-  let guestSessionCount = 0;
-  let guestLoginTotalFromUsers = 0;
-  let guestLoginsTodayFromUsers = 0;
-  const todayKey = new Date().toISOString().slice(0, 10);
 
   for (const item of usersSnapshot.docs) {
-    const data = item.data();
-    const rola = data.rola as string | undefined;
+    const rola = item.data().rola as string | undefined;
 
     if (rola === "rodzic") {
       parentCount += 1;
     } else if (rola === "zawodnik") {
       athleteAccountCount += 1;
-    } else if (rola === "gosc") {
-      guestSessionCount += 1;
-      guestLoginTotalFromUsers += Number(data.loginCount || 1);
-
-      const lastLoginAt =
-        data.lastLoginAt instanceof Date
-          ? data.lastLoginAt.toISOString().slice(0, 10)
-          : typeof data.lastLoginAt?.toDate === "function"
-            ? data.lastLoginAt.toDate().toISOString().slice(0, 10)
-            : null;
-
-      if (lastLoginAt === todayKey) {
-        guestLoginsTodayFromUsers += 1;
-      }
     }
   }
 
-  const guestLoginTotal = guestStatsDoc?.total ?? guestLoginTotalFromUsers;
-  const guestLoginsToday =
-    guestStatsDoc?.todayDate === todayKey
-      ? (guestStatsDoc.today ?? 0)
-      : guestLoginsTodayFromUsers;
+  const { dailyVisitsToday, dailyVisitHistory } = visitStats;
 
   const upcomingEventCount = events.filter((event) => {
     const eventDate = new Date(event.event_date);
@@ -203,9 +130,8 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     athleteCount: childrenSnapshot.size,
     parentCount,
     athleteAccountCount,
-    guestSessionCount,
-    guestLoginTotal,
-    guestLoginsToday,
+    dailyVisitsToday,
+    dailyVisitHistory,
     upcomingEventCount,
     pendingRegistrationCount,
     upcomingEvents: buildEventSummaries(events, registrations),
