@@ -38,6 +38,31 @@ export async function listParentUsersFromDb(): Promise<ParentUser[]> {
   }));
 }
 
+export async function listAdminUsersFromDb(): Promise<ParentUser[]> {
+  if (!hasServiceRole()) {
+    return [];
+  }
+
+  const supabase = createSupabaseAdmin();
+  const { data, error } = await supabase
+    .from("parent_users")
+    .select("uid, email, telefon, imie, rola")
+    .eq("rola", "admin");
+
+  if (error) {
+    console.error("listAdminUsersFromDb:", error);
+    return [];
+  }
+
+  return (data || []).map((item) => ({
+    uid: item.uid,
+    email: item.email,
+    telefon: item.telefon ? String(item.telefon).trim() : undefined,
+    imie: item.imie || undefined,
+    rola: item.rola || undefined,
+  }));
+}
+
 export async function listClubMembersFromDb(): Promise<ParentUser[]> {
   if (!hasServiceRole()) {
     return [];

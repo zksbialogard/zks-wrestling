@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Baby, Bell, CalendarClock, CalendarDays, ClipboardList, Images, Newspaper, Trophy, User } from "lucide-react";
+import { ArrowRight, Baby, Bell, CalendarClock, CalendarDays, Images, Newspaper, User, Wallet } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
-import { fetchMyCompetitionResults } from "@/lib/competition-results-client";
 import { fetchEvents } from "@/lib/events";
 import { loadChildrenForParent } from "@/lib/children-client";
 import { db } from "@/lib/firebase";
 import { fetchNotifications } from "@/lib/notifications-client";
+import { fetchMyMembershipFees } from "@/lib/membership-fees-client";
+import { MEMBERSHIP_FEE_START_MONTH } from "@/lib/membership-fee-types";
 import {
   buildParentTrainingOverview,
   formatTrainingChangeMessage,
@@ -17,8 +18,6 @@ import {
   type ParentChild,
   type ParentTrainingOverview,
 } from "@/lib/parent-training-summary";
-import { normalizeRegistrationStatus } from "@/lib/registration-types";
-import { fetchMyRegistrations } from "@/lib/registrations-client";
 import { fetchTrainingExceptions } from "@/lib/training-exceptions-client";
 import type { TrainingException } from "@/lib/training-exceptions-db";
 import { isTrainingGroupId, type TrainingGroupId } from "@/lib/training-groups";
@@ -36,18 +35,16 @@ import {
 } from "@/components/layout/PanelLayout";
 
 type DashboardStats = {
-  pendingRegistrations: number;
   unreadNotifications: number;
   upcomingEvents: number;
-  recentResults: number;
+  unpaidMembershipFees: number;
   nextEventTitle: string | null;
 };
 
 const initialStats: DashboardStats = {
-  pendingRegistrations: 0,
   unreadNotifications: 0,
   upcomingEvents: 0,
-  recentResults: 0,
+  unpaidMembershipFees: 0,
   nextEventTitle: null,
 };
 
@@ -107,12 +104,11 @@ export default function DashboardGrid() {
 
       const fromDate = getWeekStartDate();
 
-      const [notifications, registrations, events, results, ...exceptionLists] =
+      const [notifications, events, membershipFees, ...exceptionLists] =
         await Promise.all([
           fetchNotifications(),
-          fetchMyRegistrations(),
           fetchEvents(),
-          fetchMyCompetitionResults(),
+          fetchMyMembershipFees(),
           ...groupIds.map((groupId) => fetchTrainingExceptions(groupId, fromDate)),
         ]);
 
@@ -129,15 +125,16 @@ export default function DashboardGrid() {
         return eventDate >= today;
       });
 
-      const pending = registrations.filter(
-        (reg) => normalizeRegistrationStatus(reg.status) === "pending"
+      const unpaidMembershipFees = membershipFees.filter(
+        (fee) =>
+          fee.period_month >= MEMBERSHIP_FEE_START_MONTH &&
+          (fee.status === "due" || fee.status === "overdue")
       ).length;
 
       setStats({
-        pendingRegistrations: pending,
         unreadNotifications: notifications.unreadCount,
         upcomingEvents: upcoming.length,
-        recentResults: results.length,
+        unpaidMembershipFees,
         nextEventTitle: upcoming[0]?.title ?? null,
       });
       setTrainingOverview(buildParentTrainingOverview(children, exceptionsByGroup));
@@ -159,7 +156,7 @@ export default function DashboardGrid() {
     <PanelPage>
       <PanelPageHeader
         title={`Witaj, ${displayName}!`}
-        description="Tu znajdziesz szybki podgląd zgłoszeń, powiadomień i wyników swoich zawodników."
+        description="Tu znajdziesz szybki podgląd treningów, składek, powiadomień i nadchodzących zawodów."
       />
 
       <PushOnboardingDashboardCard role="rodzic" />
@@ -189,16 +186,16 @@ export default function DashboardGrid() {
               highlight={Boolean(trainingOverview?.upcomingChange)}
             />
             <DashboardStatCard
-              href="/panel-rodzica/moje-zgloszenia"
-              icon={ClipboardList}
-              label="Oczekujące zgłoszenia"
-              value={stats.pendingRegistrations}
+              href="/panel-rodzica/skladki"
+              icon={Wallet}
+              label="Opłaty do uregulowania"
+              value={stats.unpaidMembershipFees}
               hint={
-                stats.pendingRegistrations > 0
-                  ? "Wymagają decyzji klubu"
-                  : "Brak oczekujących"
+                stats.unpaidMembershipFees > 0
+                  ? "Składki członkowskie do zapłaty"
+                  : "Brak zaległych opłat"
               }
-              highlight={stats.pendingRegistrations > 0}
+              highlight={stats.unpaidMembershipFees > 0}
             />
             <DashboardStatCard
               href="/panel-rodzica/powiadomienia"
@@ -218,17 +215,6 @@ export default function DashboardGrid() {
               label="Nadchodzące zawody"
               value={stats.upcomingEvents}
               hint={stats.nextEventTitle ?? "Sprawdź terminy startów"}
-            />
-            <DashboardStatCard
-              href="/panel-rodzica/wyniki"
-              icon={Trophy}
-              label="Wyniki dzieci"
-              value={stats.recentResults}
-              hint={
-                stats.recentResults > 0
-                  ? "Opublikowane miejsca"
-                  : "Po zawodach pojawią się tutaj"
-              }
             />
           </div>
 
@@ -258,10 +244,10 @@ export default function DashboardGrid() {
           links={[
             { href: "/panel-rodzica/treningi", label: "Treningi", icon: CalendarClock },
             {
-              href: "/panel-rodzica/moje-zgloszenia",
-              label: "Zgłoszenia",
-              icon: ClipboardList,
-              badge: stats.pendingRegistrations,
+              href: "/panel-rodzica/skladki",
+              label: "Opłaty",
+              icon: Wallet,
+              badge: stats.unpaidMembershipFees,
             },
             {
               href: "/panel-rodzica/powiadomienia",
@@ -311,7 +297,7 @@ export default function DashboardGrid() {
 
       <PanelSection
         title="Szybki dostęp"
-        description="Zarządzaj danymi dzieci, zgłoszeniami i informacjami klubowymi."
+        description="Zarządzaj danymi dzieci, składkami i informacjami klubowymi."
       >
         <div className="panel-grid-cards">
           <DashboardCard
@@ -327,22 +313,16 @@ export default function DashboardGrid() {
             description="Dodawaj profile zawodników i edytuj kategorie wagowe."
           />
           <DashboardCard
-            href="/panel-rodzica/moje-zgloszenia"
-            icon={ClipboardList}
-            title="Moje zgłoszenia"
-            description="Sprawdzaj status zgłoszeń na zawody i obozy."
+            href="/panel-rodzica/skladki"
+            icon={Wallet}
+            title="Opłaty"
+            description="Składki członkowskie — opłać z aplikacji przyciskiem „Zrób przelew” lub „BLIK”."
           />
           <DashboardCard
             href="/panel-rodzica/powiadomienia"
             icon={Bell}
             title="Powiadomienia"
-            description="Komunikaty od klubu: zawody, zgłoszenia i ważne informacje."
-          />
-          <DashboardCard
-            href="/panel-rodzica/wyniki"
-            icon={Trophy}
-            title="Wyniki"
-            description="Historia startów, miejsca i medale Twoich dzieci."
+            description="Komunikaty od klubu: zawody, składki i ważne informacje."
           />
           <DashboardCard
             href="/panel-rodzica/galeria"

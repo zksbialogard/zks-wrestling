@@ -44,6 +44,86 @@ export type VerifiedChild = {
   kategoriaWagowa: string;
 };
 
+export type ClubChild = VerifiedChild & {
+  parentUid: string;
+};
+
+function parseChildDocument(
+  documentId: string,
+  fields: Record<string, string | string[]>
+): ClubChild | null {
+  const parentUid = String(fields.parentUid ?? "");
+  const parentUids = Array.isArray(fields.parentUids) ? fields.parentUids : [];
+  const resolvedParentUid = parentUid || parentUids[0] || "";
+
+  if (!resolvedParentUid) {
+    return null;
+  }
+
+  return {
+    id: documentId,
+    imie: String(fields.imie ?? ""),
+    nazwisko: String(fields.nazwisko ?? ""),
+    rokUrodzenia: String(fields.rokUrodzenia ?? ""),
+    plec: String(fields.plec ?? ""),
+    kategoriaWagowa: String(fields.kategoriaWagowa ?? ""),
+    parentUid: resolvedParentUid,
+  };
+}
+
+export async function fetchAllClubChildren(): Promise<ClubChild[]> {
+  try {
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": firebaseConfig.apiKey,
+        },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: "children" }],
+          },
+        }),
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) {
+      console.error("fetchAllClubChildren:", response.status);
+      return [];
+    }
+
+    const rows = (await response.json()) as Array<{
+      document?: {
+        name?: string;
+        fields?: Record<string, FirestoreField>;
+      };
+    }>;
+
+    const children: ClubChild[] = [];
+
+    for (const row of rows) {
+      const document = row.document;
+      if (!document?.name) continue;
+
+      const documentId = document.name.split("/").pop() || "";
+      const fields = parseFirestoreFields(document.fields);
+      const child = parseChildDocument(documentId, fields);
+
+      if (child) {
+        children.push(child);
+      }
+    }
+
+    return children;
+  } catch (error) {
+    console.error("fetchAllClubChildren:", error);
+    return [];
+  }
+}
+
 export async function getChildForParent(childId: string, parentUid: string) {
   try {
     const response = await fetch(

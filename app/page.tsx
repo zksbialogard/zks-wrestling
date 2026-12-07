@@ -21,7 +21,8 @@ export const metadata = createPageMetadata({
 export const dynamic = "force-dynamic";
 
 async function getAktualnosci() {
-  return getNews({ fresh: true });
+  const news = await getNews({ fresh: true });
+  return news.slice(0, 6);
 }
 
 async function getUpcomingEvents() {

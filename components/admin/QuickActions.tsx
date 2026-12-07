@@ -8,9 +8,16 @@ import {
   Image as ImageIcon,
   Newspaper,
   UserPlus,
+  Wallet,
 } from "lucide-react";
 
 const actions = [
+  {
+    title: "Opłaty",
+    description: "Składki członkowskie — lista uczestników, import z Word, oznaczanie opłat.",
+    href: "/admin/skladki",
+    icon: Wallet,
+  },
   {
     title: "Dodaj zawody",
     description: "Utwórz nowe zawody i rozpocznij zapisy.",

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ClipboardList, Eye, Loader2, Trophy, UserRound, Users } from "lucide-react";
+import { ClipboardList, Eye, Loader2, Trophy, UserRound, Users, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
@@ -80,6 +80,14 @@ export default function AdminDashboard() {
                 <ClipboardList size={28} />
               )
             }
+          />
+        </Link>
+        <Link href="/admin/skladki" className="block">
+          <StatCard
+            title="Opłaty"
+            value="150 zł"
+            subtitle="Składki członkowskie — import listy i rozliczenia"
+            icon={<Wallet size={28} />}
           />
         </Link>
         <StatCard

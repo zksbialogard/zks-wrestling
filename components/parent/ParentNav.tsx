@@ -7,13 +7,12 @@ import {
   Baby,
   CalendarClock,
   CalendarDays,
-  ClipboardList,
   Home,
   LogOut,
   Newspaper,
   Images,
-  Trophy,
   User,
+  Wallet,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -30,8 +29,7 @@ const links = [
   { href: "/aktualnosci", label: "Aktualności", icon: Newspaper },
   { href: "/panel-rodzica/galeria", label: "Galeria", icon: Images },
   { href: "/panel-rodzica/powiadomienia", label: "Powiadomienia", icon: Bell, badge: true },
-  { href: "/panel-rodzica/moje-zgloszenia", label: "Zgłoszenia", icon: ClipboardList },
-  { href: "/panel-rodzica/wyniki", label: "Wyniki", icon: Trophy },
+  { href: "/panel-rodzica/skladki", label: "Opłaty", icon: Wallet },
   { href: "/panel-rodzica/profil", label: "Profil", icon: User },
 ];
 

@@ -21,15 +21,18 @@ function readField(fields: Record<string, FirestoreField>, key: string) {
   return undefined;
 }
 
-function parseParentFromDocument(document: {
-  name: string;
-  fields?: Record<string, FirestoreField>;
-}): ParentUser | null {
+function parseUserFromDocument(
+  document: {
+    name: string;
+    fields?: Record<string, FirestoreField>;
+  },
+  expectedRole: string
+): ParentUser | null {
   const fields = document.fields || {};
   const uid = fields.uid?.stringValue?.trim();
   const rola = fields.rola?.stringValue?.trim();
 
-  if (!uid || rola !== "rodzic") {
+  if (!uid || rola !== expectedRole) {
     return null;
   }
 
@@ -40,6 +43,20 @@ function parseParentFromDocument(document: {
     imie: readField(fields, "imie"),
     rola,
   };
+}
+
+function parseParentFromDocument(document: {
+  name: string;
+  fields?: Record<string, FirestoreField>;
+}): ParentUser | null {
+  return parseUserFromDocument(document, "rodzic");
+}
+
+function parseAdminFromDocument(document: {
+  name: string;
+  fields?: Record<string, FirestoreField>;
+}): ParentUser | null {
+  return parseUserFromDocument(document, "admin");
 }
 
 export async function fetchParentUsersFromFirestore(): Promise<ParentUser[]> {
@@ -97,6 +114,65 @@ export async function fetchParentUsersFromFirestore(): Promise<ParentUser[]> {
     return parents;
   } catch (error) {
     console.error("fetchParentUsersFromFirestore:", error);
+    return [];
+  }
+}
+
+export async function fetchAdminUsersFromFirestore(): Promise<ParentUser[]> {
+  try {
+    const response = await fetch(
+      `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Api-Key": firebaseConfig.apiKey,
+        },
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId: "users" }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: "rola" },
+                op: "EQUAL",
+                value: { stringValue: "admin" },
+              },
+            },
+          },
+        }),
+        cache: "no-store",
+      }
+    );
+
+    if (!response.ok) {
+      console.error("fetchAdminUsersFromFirestore:", response.status);
+      return [];
+    }
+
+    const rows = (await response.json()) as Array<{
+      document?: {
+        name: string;
+        fields?: Record<string, FirestoreField>;
+      };
+    }>;
+
+    const admins: ParentUser[] = [];
+
+    for (const row of rows) {
+      if (!row.document) {
+        continue;
+      }
+
+      const admin = parseAdminFromDocument(row.document);
+
+      if (admin) {
+        admins.push(admin);
+      }
+    }
+
+    return admins;
+  } catch (error) {
+    console.error("fetchAdminUsersFromFirestore:", error);
     return [];
   }
 }

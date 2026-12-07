@@ -29,11 +29,23 @@ async function getAuthHeader() {
   };
 }
 
-function sortNewsByDate(items: NewsItem[]) {
+function getNewsTimestamp(item: NewsItem) {
+  if (!item.created_at) {
+    return 0;
+  }
+
+  const time = new Date(item.created_at).getTime();
+  return Number.isNaN(time) ? 0 : time;
+}
+
+export function sortNewsByDate(items: NewsItem[]) {
   return [...items].sort((a, b) => {
-    const aTime = a.created_at ? new Date(a.created_at).getTime() : 0;
-    const bTime = b.created_at ? new Date(b.created_at).getTime() : 0;
-    return bTime - aTime;
+    const byDate = getNewsTimestamp(b) - getNewsTimestamp(a);
+    if (byDate !== 0) {
+      return byDate;
+    }
+
+    return b.id.localeCompare(a.id);
   });
 }
 
@@ -42,6 +54,7 @@ export async function getNews(options?: {
   includeFirebase?: boolean;
 }): Promise<NewsItem[]> {
   const fromServer = options?.fresh ?? typeof window === "undefined";
+  const includeFirebase = options?.includeFirebase ?? fromServer;
 
   const { data, error } = await supabase
     .from("aktualnosci")
@@ -56,8 +69,8 @@ export async function getNews(options?: {
         images: normalizeNewsImages(item.images),
       }));
 
-  if (!error && !options?.includeFirebase) {
-    return supabaseNews;
+  if (!includeFirebase) {
+    return sortNewsByDate(supabaseNews);
   }
 
   const firebaseNews = (

@@ -8,14 +8,13 @@ import {
   Baby,
   CalendarClock,
   CalendarDays,
-  ClipboardList,
   Home,
   LogOut,
   Menu,
   Newspaper,
   Images,
-  Trophy,
   User,
+  Wallet,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -35,7 +34,7 @@ type NavLink = {
 const primaryLinks: NavLink[] = [
   { href: "/panel-rodzica", label: "Panel", icon: Home },
   { href: "/panel-rodzica/moje-dzieci", label: "Dzieci", icon: Baby },
-  { href: "/panel-rodzica/moje-zgloszenia", label: "Zgłoszenia", icon: ClipboardList },
+  { href: "/panel-rodzica/skladki", label: "Opłaty", icon: Wallet },
   { href: "/panel-rodzica/powiadomienia", label: "Powiadomienia", icon: Bell, badge: true },
 ];
 
@@ -44,7 +43,6 @@ const moreLinks: NavLink[] = [
   { href: "/zawody", label: "Zawody", icon: CalendarDays },
   { href: "/aktualnosci", label: "Aktualności", icon: Newspaper },
   { href: "/panel-rodzica/galeria", label: "Galeria", icon: Images },
-  { href: "/panel-rodzica/wyniki", label: "Wyniki", icon: Trophy },
   { href: "/panel-rodzica/profil", label: "Profil", icon: User },
 ];
 
