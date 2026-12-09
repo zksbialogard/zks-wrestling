@@ -11,35 +11,29 @@ import QuickActions from "@/components/admin/QuickActions";
 import StatCard from "@/components/admin/StatCard";
 import UpcomingEventsTable from "@/components/admin/UpcomingEventsTable";
 import { PanelPage, PanelSection } from "@/components/layout/PanelLayout";
+import { loadAdminClubRoster, type AdminRosterChild } from "@/lib/admin-roster-client";
 import { fetchAdminDashboardStats } from "@/lib/admin-dashboard-client";
 import type { AdminDashboardStats } from "@/lib/admin-dashboard";
-import { fetchAdminMembershipFees, type MembershipFeeItem } from "@/lib/membership-fees-client";
-import { formatMembershipAmount, formatPeriodMonthLabel } from "@/lib/membership-fee-types";
-import {
-  fetchAdminParents,
-  parentDisplayName,
-  type AdminParentItem,
-} from "@/lib/parents-admin-client";
+import { parentDisplayName, type AdminParentItem } from "@/lib/parents-admin-client";
 
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
-  const [fees, setFees] = useState<MembershipFeeItem[]>([]);
+  const [children, setChildren] = useState<AdminRosterChild[]>([]);
   const [parents, setParents] = useState<AdminParentItem[]>([]);
 
   useEffect(() => {
     const load = async () => {
       try {
         setLoading(true);
-        const [data, feeData, parentData] = await Promise.all([
+        const [data, roster] = await Promise.all([
           fetchAdminDashboardStats().catch(() => null),
-          fetchAdminMembershipFees().catch(() => null),
-          fetchAdminParents().catch(() => [] as AdminParentItem[]),
+          loadAdminClubRoster().catch(() => null),
         ]);
         setStats(data);
-        setFees(feeData?.fees ?? []);
-        setParents(parentData);
-        if (!data && !feeData && parentData.length === 0) {
+        setChildren(roster?.children ?? []);
+        setParents(roster?.parents ?? []);
+        if (!data && !roster) {
           throw new Error("Nie udało się wczytać panelu.");
         }
       } catch (error) {
@@ -128,31 +122,22 @@ export default function AdminDashboard() {
           </div>
           {loading ? (
             <p className="mt-4 text-sm text-zks-text-muted">Ładowanie...</p>
-          ) : fees.length === 0 ? (
+          ) : children.length === 0 ? (
             <p className="mt-4 text-sm text-zks-text-muted">
-              Brak składek w tym miesiącu. Otwórz Opłaty, żeby pobrać dzieci rodziców z aplikacji.
+              Brak dzieci w aplikacji. Lista pojawi się, gdy rodzic doda dziecko w swoim panelu.
             </p>
           ) : (
             <ul className="mt-4 max-h-80 space-y-2 overflow-y-auto">
-              {fees.slice(0, 12).map((fee) => (
+              {children.slice(0, 12).map((child) => (
                 <li
-                  key={fee.id}
+                  key={child.id}
                   className="flex items-center justify-between gap-3 rounded-xl border border-zks-gold-mid/15 px-3 py-2"
                 >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm text-white">
-                      {fee.child_name} {fee.child_surname}
-                    </span>
-                    <span className="text-xs capitalize text-zks-text-muted">
-                      {formatPeriodMonthLabel(fee.period_month)}
-                    </span>
+                  <span className="block truncate text-sm text-white">
+                    {child.imie} {child.nazwisko}
                   </span>
-                  <span
-                    className={`shrink-0 text-xs font-bold uppercase ${
-                      fee.status === "paid" ? "text-emerald-300" : "text-red-300"
-                    }`}
-                  >
-                    {fee.status === "paid" ? "Opłacone" : formatMembershipAmount(fee.amount_grosze)}
+                  <span className="shrink-0 text-xs font-bold uppercase text-zks-gold-bright">
+                    150 zł
                   </span>
                 </li>
               ))}

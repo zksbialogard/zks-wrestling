@@ -28,12 +28,14 @@ import {
   membershipPeriodNotAllowedMessage,
 } from "@/lib/membership-fee-types";
 import { membershipPaymentMethodLabel } from "@/lib/membership-payment-config";
+import { loadAdminClubRoster } from "@/lib/admin-roster-client";
 import {
   confirmAdminMembershipFeeReport,
   dismissAdminMembershipFeeReport,
   fetchAdminMembershipFees,
   generateAdminMembershipFees,
   sendAdminMembershipReminders,
+  syncAdminFeesFromRoster,
   updateAdminMembershipFeeStatus,
   type MembershipFeeItem,
 } from "@/lib/membership-fees-client";
@@ -101,12 +103,31 @@ export default function AdminSkladkiPage() {
 
     try {
       setLoading(true);
-      const data = await fetchAdminMembershipFees(month);
+      const roster = await loadAdminClubRoster();
+
+      if (!roster.children.length) {
+        setSyncWarning(
+          "W aplikacji nie ma dzieci. Lista pojawi się, gdy rodzic doda dziecko w swoim panelu."
+        );
+        const data = await fetchAdminMembershipFees(month);
+        setFees(data.fees);
+        setSummary(data.summary);
+        return;
+      }
+
+      const data = await syncAdminFeesFromRoster(month, roster.children);
       setFees(data.fees);
       setSummary(data.summary);
-      setSyncWarning(data.syncWarning || null);
+      setSyncWarning(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się wczytać składek.");
+      try {
+        const data = await fetchAdminMembershipFees(month);
+        setFees(data.fees);
+        setSummary(data.summary);
+      } catch {
+        setSyncWarning("Nie udało się pobrać listy z aplikacji.");
+      }
     } finally {
       setLoading(false);
     }

@@ -80,6 +80,43 @@ export async function fetchAdminMembershipFees(periodMonth?: string) {
   };
 }
 
+export async function syncAdminFeesFromRoster(
+  periodMonth: string,
+  children: Array<{
+    id: string;
+    imie: string;
+    nazwisko: string;
+    parentUid?: string | null;
+  }>
+) {
+  const headers = await getAuthHeader();
+  const response = await fetch("/api/admin/membership-fees/sync-roster", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ periodMonth, children }),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się zapisać listy z aplikacji.");
+  }
+
+  return result as {
+    fees: MembershipFeeItem[];
+    summary: {
+      total: number;
+      paid: number;
+      unpaid: number;
+      waived: number;
+      pendingVerification: number;
+      amountTotal: number;
+      amountPaid: number;
+      amountUnpaid: number;
+    };
+    created: number;
+  };
+}
+
 export async function generateAdminMembershipFees(periodMonth?: string) {
   const headers = await getAuthHeader();
   const response = await fetch("/api/admin/membership-fees/generate", {

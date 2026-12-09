@@ -8,8 +8,8 @@ import { RefreshCw, Send, Trash2 } from "lucide-react";
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { db } from "@/lib/firebase";
+import { loadAdminClubRoster } from "@/lib/admin-roster-client";
 import {
-  fetchAdminParents,
   parentDisplayName,
   sendAdminParentNotification,
   type AdminParentItem,
@@ -61,8 +61,8 @@ export default function AdminUzytkownicyPage() {
   const loadParents = async () => {
     try {
       setParentsLoading(true);
-      const data = await fetchAdminParents();
-      setParents(data);
+      const data = await loadAdminClubRoster();
+      setParents(data.parents);
       setSelected(data.map((parent) => parent.uid));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się pobrać rodziców.");

@@ -30,6 +30,7 @@ import {
 import {
   getActiveMembershipParticipantsForFees,
   participantChildId,
+  saveMembershipRosterFromAdmin,
   syncMembershipParticipantsFromApp,
 } from "./membership-participants-service";
 import { normalizeParticipantKey } from "./membership-participants-db";
@@ -125,6 +126,23 @@ async function alignFeesWithAppParticipants(
       byChildId.set(nextChildId, match);
     }
   }
+}
+
+export async function generateFeesFromAdminRoster(
+  periodMonth: string,
+  children: Array<{
+    id: string;
+    imie: string;
+    nazwisko: string;
+    parentUid?: string | null;
+  }>
+) {
+  if (!children.length) {
+    throw new Error("Aplikacja nie zwróciła żadnych dzieci rodziców.");
+  }
+
+  await saveMembershipRosterFromAdmin(children);
+  return generateMembershipFeesForPeriod(periodMonth, { syncFromApp: false });
 }
 
 export async function generateMembershipFeesForPeriod(

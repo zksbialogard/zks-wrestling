@@ -118,6 +118,34 @@ export async function previewMembershipParticipantsFromApp() {
   };
 }
 
+export async function saveMembershipRosterFromAdmin(
+  children: Array<{
+    id: string;
+    imie: string;
+    nazwisko: string;
+    parentUid?: string | null;
+  }>
+) {
+  const rows = children
+    .filter((child) => child.id && child.imie.trim() && child.nazwisko.trim())
+    .map((child) => ({
+      child_name: child.imie.trim(),
+      child_surname: child.nazwisko.trim(),
+      child_id: child.id,
+      parent_uid: child.parentUid || null,
+      active: true,
+      source: "app" as const,
+    }));
+
+  const saved = await upsertMembershipParticipantsBulk(rows);
+
+  return {
+    total: rows.length,
+    added: saved.inserted.length,
+    updated: saved.updated.length,
+  };
+}
+
 export async function syncMembershipParticipantsFromApp(idToken?: string) {
   const children = dedupeClubChildren(await fetchAllClubChildren(idToken));
   const rows = children.map((child) => ({

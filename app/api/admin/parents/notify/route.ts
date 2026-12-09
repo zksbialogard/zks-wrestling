@@ -41,9 +41,7 @@ export async function POST(request: Request) {
     }
 
     const requested = (body.uids || []).map((uid) => uid.trim()).filter(Boolean);
-    const targets = requested.length
-      ? requested.filter((uid) => known.has(uid))
-      : Array.from(known.keys());
+    const targets = requested.length ? requested : Array.from(known.keys());
 
     if (!targets.length) {
       return NextResponse.json(
