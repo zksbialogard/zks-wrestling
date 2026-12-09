@@ -70,7 +70,9 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
                 viewport={{ once: true }}
                 transition={{ delay: index * 0.08, duration: 0.45 }}
                 whileHover={{ y: -4 }}
-                className="relative z-10 zks-card flex h-full flex-col p-5 sm:p-6"
+                className={`relative z-10 zks-card flex h-full flex-col p-5 sm:p-6 ${
+                  isPage ? "" : "items-center text-center"
+                }`}
               >
                 <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-zks-gold-mid/30 bg-zks-gold/10">
                   <Icon className="h-5 w-5 text-zks-gold-bright" />
@@ -91,7 +93,9 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
                     href={channel.action.href}
                     target={channel.action.external ? "_blank" : undefined}
                     rel={channel.action.external ? "noopener noreferrer" : undefined}
-                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-zks-gold-bright transition hover:text-zks-gold-highlight"
+                    className={`mt-4 inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-zks-gold-bright transition hover:text-zks-gold-highlight ${
+                      isPage ? "" : "justify-center"
+                    }`}
                   >
                     {channel.action.label}
                     {channel.action.external && <ExternalLink className="h-3.5 w-3.5" />}
