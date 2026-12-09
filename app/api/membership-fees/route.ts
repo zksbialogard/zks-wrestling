@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { listMembershipFeesForParent } from "@/lib/membership-fees-db";
+import {
+  getWarsawCalendarParts,
+  isMembershipPeriodAllowed,
+} from "@/lib/membership-fee-types";
+import { generateMembershipFeesForPeriod } from "@/lib/membership-fees-service";
 import { getUserFromRequest } from "@/lib/verify-admin";
 
 export async function GET(request: Request) {
@@ -16,6 +21,16 @@ export async function GET(request: Request) {
         { error: "Gość nie ma dostępu do płatności." },
         { status: 403 }
       );
+    }
+
+    const periodMonth = getWarsawCalendarParts().periodMonth;
+
+    if (isMembershipPeriodAllowed(periodMonth)) {
+      try {
+        await generateMembershipFeesForPeriod(periodMonth);
+      } catch (syncError) {
+        console.error("membership fees parent sync:", syncError);
+      }
     }
 
     const fees = await listMembershipFeesForParent(user.uid);

@@ -264,7 +264,7 @@ export default function AdminSkladkiPage() {
     <PanelPage>
       <AdminPageHeader
         title="Opłaty"
-        description="Lista składek za wybrany miesiąc. Gdy rodzic opłaci przelewem albo BLIKIEM w aplikacji, wpis sam zmienia się na opłacony i dostajesz powiadomienie: kto, za który miesiąc i w jaki sposób."
+        description="Lista do zapłaty pobiera się sama z dzieci rodziców, którzy mają aplikację. Gdy rodzic opłaci przelewem albo BLIKIEM, wpis sam zmienia się na opłacony i dostajesz powiadomienie: kto, za który miesiąc i w jaki sposób."
       />
 
       <PanelSection>
@@ -451,7 +451,7 @@ export default function AdminSkladkiPage() {
                   : "Brak składek w tym miesiącu"}
             </h3>
             <p className="mt-2 text-sm text-zks-text-muted">
-              Otwórz „Lista uczestników”, wgraj zawodników i kliknij „Generuj”.
+                Dzieci rodziców z aplikacji dopisują się same po odświeżeniu. Osoby spoza aplikacji dodasz w „Lista uczestników”.
             </p>
           </div>
         ) : (

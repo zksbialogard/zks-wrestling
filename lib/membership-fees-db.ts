@@ -131,6 +131,28 @@ export async function updateMembershipFeeStatus(
   return getMembershipFeeById(id);
 }
 
+export async function updateMembershipFeeIdentity(
+  id: string,
+  updates: {
+    child_id: string;
+    child_name: string;
+    child_surname: string;
+    parent_uid?: string | null;
+    participant_id?: string | null;
+  }
+) {
+  await supabaseRestPatch(
+    "membership_fees",
+    { id: `eq.${id}` },
+    {
+      ...updates,
+      updated_at: new Date().toISOString(),
+    }
+  );
+
+  return getMembershipFeeById(id);
+}
+
 export async function recordParentPaymentReport(
   id: string,
   method: "transfer" | "blik"

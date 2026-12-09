@@ -121,6 +121,24 @@ export async function upsertMembershipParticipantsBulk(
     const found = findExistingParticipant(input, byChildId, byName);
 
     if (found) {
+      const nextActive = input.active ?? true;
+      const nextChildId = input.child_id ?? found.child_id ?? null;
+      const nextParentUid = input.parent_uid ?? found.parent_uid ?? null;
+      const nextNotes = input.notes ?? found.notes ?? null;
+      const nextSource = input.source ?? found.source;
+      const unchanged =
+        found.active === nextActive &&
+        found.child_name === input.child_name.trim() &&
+        found.child_surname === input.child_surname.trim() &&
+        (found.child_id ?? null) === nextChildId &&
+        (found.parent_uid ?? null) === nextParentUid &&
+        (found.notes ?? null) === nextNotes &&
+        found.source === nextSource;
+
+      if (unchanged) {
+        continue;
+      }
+
       await supabaseRestPatch(
         "membership_participants",
         { id: `eq.${found.id}` },
