@@ -118,8 +118,8 @@ export async function previewMembershipParticipantsFromApp() {
   };
 }
 
-export async function syncMembershipParticipantsFromApp() {
-  const children = dedupeClubChildren(await fetchAllClubChildren());
+export async function syncMembershipParticipantsFromApp(idToken?: string) {
+  const children = dedupeClubChildren(await fetchAllClubChildren(idToken));
   const rows = children.map((child) => ({
     child_name: child.imie,
     child_surname: child.nazwisko,

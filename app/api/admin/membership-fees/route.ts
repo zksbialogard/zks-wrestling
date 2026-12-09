@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
     const { searchParams } = new URL(request.url);
     const periodMonth = searchParams.get("period") || currentPeriodMonth();
-    const overview = await getMembershipFeeAdminOverview(periodMonth);
+    const overview = await getMembershipFeeAdminOverview(periodMonth, admin.token);
 
     return NextResponse.json({ ok: true, ...overview });
   } catch (error) {

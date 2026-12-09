@@ -17,6 +17,56 @@ async function getAdminAuthHeader() {
   };
 }
 
+export type AdminParentItem = {
+  uid: string;
+  email?: string;
+  telefon?: string;
+  imie?: string;
+  nazwisko?: string;
+  rola?: string;
+};
+
+export function parentDisplayName(parent: Pick<AdminParentItem, "imie" | "nazwisko" | "email">) {
+  const name = `${parent.imie || ""} ${parent.nazwisko || ""}`.trim();
+  return name || parent.email || "Rodzic";
+}
+
+export async function fetchAdminParents() {
+  const headers = await getAdminAuthHeader();
+  const response = await fetch("/api/admin/parents", { headers });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się pobrać listy rodziców.");
+  }
+
+  return result.parents as AdminParentItem[];
+}
+
+export async function sendAdminParentNotification(input: {
+  uids: string[];
+  title: string;
+  body: string;
+}) {
+  const headers = await getAdminAuthHeader();
+  const response = await fetch("/api/admin/parents/notify", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      uids: input.uids,
+      title: input.title,
+      message: input.body,
+    }),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się wysłać powiadomienia.");
+  }
+
+  return result as { ok: true; sent: number; pushSent: number };
+}
+
 export async function syncParentsFromFirebaseToSupabase() {
   const snapshot = await getDocs(collection(db, "users"));
   const parents = snapshot.docs

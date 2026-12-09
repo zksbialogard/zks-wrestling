@@ -129,7 +129,7 @@ async function alignFeesWithAppParticipants(
 
 export async function generateMembershipFeesForPeriod(
   periodMonth = currentPeriodMonth(),
-  options: { syncFromApp?: boolean } = {}
+  options: { syncFromApp?: boolean; idToken?: string } = {}
 ) {
   if (!isMembershipPeriodAllowed(periodMonth)) {
     throw new Error(
@@ -138,7 +138,7 @@ export async function generateMembershipFeesForPeriod(
   }
 
   if (options.syncFromApp !== false) {
-    await syncMembershipParticipantsFromApp();
+    await syncMembershipParticipantsFromApp(options.idToken);
   }
 
   const participants = await getActiveMembershipParticipantsForFees();
@@ -503,17 +503,28 @@ export async function runMembershipFeeReminders(options: { periodMonth?: string 
   };
 }
 
-export async function getMembershipFeeAdminOverview(periodMonth = currentPeriodMonth()) {
+export async function getMembershipFeeAdminOverview(
+  periodMonth = currentPeriodMonth(),
+  idToken?: string
+) {
   const payableMonth = getWarsawCalendarParts().periodMonth;
+  let syncWarning: string | null = null;
 
   if (
     isMembershipPeriodAllowed(periodMonth) &&
     (periodMonth === payableMonth || periodMonth === currentPeriodMonth())
   ) {
     try {
-      await generateMembershipFeesForPeriod(periodMonth);
+      const generated = await generateMembershipFeesForPeriod(periodMonth, { idToken });
+
+      if (generated.totalChildren === 0) {
+        syncWarning =
+          "Nie znaleziono dzieci przypisanych do rodziców w aplikacji. Lista zostanie pusta, dopóki rodzic nie doda dziecka w swoim panelu.";
+      }
     } catch (error) {
       console.error("getMembershipFeeAdminOverview sync:", error);
+      syncWarning =
+        error instanceof Error ? error.message : "Nie udało się pobrać dzieci z aplikacji.";
     }
   }
 
@@ -525,6 +536,7 @@ export async function getMembershipFeeAdminOverview(periodMonth = currentPeriodM
     periodLabel: formatPeriodMonthLabel(periodMonth),
     summary,
     fees,
+    syncWarning,
   };
 }
 

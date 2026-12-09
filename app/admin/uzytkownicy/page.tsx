@@ -3,11 +3,17 @@
 import { useEffect, useState } from "react";
 import { collection, deleteDoc, doc, getDocs } from "firebase/firestore";
 import { toast } from "sonner";
-import { RefreshCw, Trash2 } from "lucide-react";
+import { RefreshCw, Send, Trash2 } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { db } from "@/lib/firebase";
+import {
+  fetchAdminParents,
+  parentDisplayName,
+  sendAdminParentNotification,
+  type AdminParentItem,
+} from "@/lib/parents-admin-client";
 import { ROLE_LABELS, USER_ROLES, getRoleLabel } from "@/lib/user-roles";
 import { updateUserRoleAsAdmin } from "@/lib/users-admin-client";
 
@@ -27,6 +33,12 @@ export default function AdminUzytkownicyPage() {
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [parents, setParents] = useState<AdminParentItem[]>([]);
+  const [parentsLoading, setParentsLoading] = useState(true);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [noticeTitle, setNoticeTitle] = useState("");
+  const [noticeBody, setNoticeBody] = useState("");
+  const [sending, setSending] = useState(false);
 
   const loadUsers = async () => {
     try {
@@ -46,9 +58,58 @@ export default function AdminUzytkownicyPage() {
     }
   };
 
+  const loadParents = async () => {
+    try {
+      setParentsLoading(true);
+      const data = await fetchAdminParents();
+      setParents(data);
+      setSelected(data.map((parent) => parent.uid));
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się pobrać rodziców.");
+    } finally {
+      setParentsLoading(false);
+    }
+  };
+
   useEffect(() => {
     loadUsers();
+    void loadParents();
   }, []);
+
+  const toggleParent = (uid: string) => {
+    setSelected((current) =>
+      current.includes(uid) ? current.filter((item) => item !== uid) : [...current, uid]
+    );
+  };
+
+  const sendNotice = async () => {
+    if (!noticeTitle.trim() || !noticeBody.trim()) {
+      toast.error("Podaj tytuł i treść powiadomienia.");
+      return;
+    }
+
+    if (!selected.length) {
+      toast.error("Zaznacz co najmniej jednego rodzica.");
+      return;
+    }
+
+    setSending(true);
+
+    try {
+      const result = await sendAdminParentNotification({
+        uids: selected,
+        title: noticeTitle.trim(),
+        body: noticeBody.trim(),
+      });
+      toast.success(`Powiadomienie wysłane do ${result.sent} rodziców.`);
+      setNoticeTitle("");
+      setNoticeBody("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się wysłać powiadomienia.");
+    } finally {
+      setSending(false);
+    }
+  };
 
   const changeRole = async (id: string, rola: string) => {
     if (!user) {
@@ -100,7 +161,7 @@ export default function AdminUzytkownicyPage() {
     <>
       <AdminPageHeader
         title="Rodzice"
-        description="Konta rodziców i pozostałych użytkowników (admin, trener). Konta zawodnika zarządzaj w sekcji Zawodnicy."
+        description="Lista rodziców z aplikacji. Zaznacz osoby i wyślij im powiadomienie. Niżej zmienisz role pozostałych kont."
         action={
           <button
             type="button"
@@ -112,6 +173,82 @@ export default function AdminUzytkownicyPage() {
           </button>
         }
       />
+
+      <section className="zks-card zks-card-pad mb-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
+              Rodzice do powiadomień
+            </h2>
+            <p className="mt-1 text-sm text-zks-text-muted">
+              {parentsLoading ? "Ładowanie..." : `${parents.length} kont z rolą rodzic`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void loadParents()}
+            className="zks-btn-outline inline-flex items-center gap-2 px-4 py-2 text-xs"
+          >
+            <RefreshCw className="h-4 w-4" />
+            Odśwież listę
+          </button>
+        </div>
+
+        <div className="mt-4 grid gap-3">
+          <input
+            value={noticeTitle}
+            onChange={(event) => setNoticeTitle(event.target.value)}
+            placeholder="Tytuł powiadomienia"
+            className="rounded-lg border border-zks-gold-mid/30 bg-zks-black px-4 py-3 text-sm text-white outline-none"
+          />
+          <textarea
+            value={noticeBody}
+            onChange={(event) => setNoticeBody(event.target.value)}
+            placeholder="Treść wiadomości do rodziców"
+            rows={3}
+            className="rounded-lg border border-zks-gold-mid/30 bg-zks-black px-4 py-3 text-sm text-white outline-none"
+          />
+          <button
+            type="button"
+            disabled={sending || parentsLoading}
+            onClick={() => void sendNotice()}
+            className="zks-btn-primary inline-flex items-center justify-center gap-2 px-4 py-3 text-xs disabled:opacity-60"
+          >
+            <Send className="h-4 w-4" />
+            {sending ? "Wysyłanie..." : `Wyślij do zaznaczonych (${selected.length})`}
+          </button>
+        </div>
+
+        {parentsLoading ? (
+          <p className="mt-4 text-sm text-zks-text-muted">Ładowanie rodziców...</p>
+        ) : parents.length === 0 ? (
+          <p className="mt-4 text-sm text-zks-text-muted">
+            Brak rodziców. Konto musi mieć rolę „rodzic” i być zapisane w aplikacji.
+          </p>
+        ) : (
+          <ul className="mt-4 max-h-80 space-y-2 overflow-y-auto">
+            {parents.map((parent) => (
+              <li key={parent.uid}>
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-zks-gold-mid/15 bg-zks-black/40 px-4 py-3">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(parent.uid)}
+                    onChange={() => toggleParent(parent.uid)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block font-medium text-white">{parentDisplayName(parent)}</span>
+                    <span className="block text-xs text-zks-text-muted">
+                      {parent.email || "brak e-maila"}
+                      {parent.telefon ? ` · ${parent.telefon}` : ""}
+                    </span>
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <input
         type="text"

@@ -80,6 +80,7 @@ export default function AdminSkladkiPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [participantsRefreshKey, setParticipantsRefreshKey] = useState(0);
   const [showTools, setShowTools] = useState(false);
+  const [syncWarning, setSyncWarning] = useState<string | null>(null);
 
   const load = async (month = periodMonth) => {
     if (!isMembershipPeriodAllowed(month)) {
@@ -103,6 +104,7 @@ export default function AdminSkladkiPage() {
       const data = await fetchAdminMembershipFees(month);
       setFees(data.fees);
       setSummary(data.summary);
+      setSyncWarning(data.syncWarning || null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się wczytać składek.");
     } finally {
@@ -358,6 +360,14 @@ export default function AdminSkladkiPage() {
             />
           </div>
         ) : null}
+
+        {syncWarning ? (
+          <div className="zks-card zks-card-pad mt-4 text-sm text-amber-200">{syncWarning}</div>
+        ) : null}
+
+        <h2 className="mb-3 mt-6 font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">
+          Lista składek
+        </h2>
 
         {!periodAllowed ? (
           <div className="zks-card zks-card-pad mt-4 text-sm text-amber-200">

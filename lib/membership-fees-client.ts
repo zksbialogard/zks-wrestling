@@ -76,6 +76,7 @@ export async function fetchAdminMembershipFees(periodMonth?: string) {
       amountUnpaid: number;
     };
     fees: MembershipFeeItem[];
+    syncWarning?: string | null;
   };
 }
 

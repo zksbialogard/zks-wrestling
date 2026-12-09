@@ -24,7 +24,9 @@ export async function POST(request: Request) {
       // brak body — bieżący miesiąc
     }
 
-    const result = await generateMembershipFeesForPeriod(periodMonth);
+    const result = await generateMembershipFeesForPeriod(periodMonth, {
+      idToken: admin.token,
+    });
 
     revalidatePath("/admin/skladki");
     revalidatePath("/panel-rodzica/skladki");

@@ -202,7 +202,13 @@ export async function getAdminFromRequest(request: Request) {
     }
 
     const token = authHeader.slice(7);
-    return await verifyAdminToken(token);
+    const admin = await verifyAdminToken(token);
+
+    if (!admin) {
+      return null;
+    }
+
+    return { ...admin, token };
   } catch (error) {
     console.error("getAdminFromRequest:", error);
     return null;

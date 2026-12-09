@@ -41,6 +41,7 @@ function parseUserFromDocument(
     email: readField(fields, "email"),
     telefon: coercePhoneValue(readField(fields, "telefon")) || undefined,
     imie: readField(fields, "imie"),
+    nazwisko: readField(fields, "nazwisko"),
     rola,
   };
 }
@@ -59,16 +60,26 @@ function parseAdminFromDocument(document: {
   return parseUserFromDocument(document, "admin");
 }
 
-export async function fetchParentUsersFromFirestore(): Promise<ParentUser[]> {
+function firestoreHeaders(idToken?: string) {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Goog-Api-Key": firebaseConfig.apiKey,
+  };
+
+  if (idToken) {
+    headers.Authorization = `Bearer ${idToken}`;
+  }
+
+  return headers;
+}
+
+export async function fetchParentUsersFromFirestore(idToken?: string): Promise<ParentUser[]> {
   try {
     const response = await fetch(
       `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/(default)/documents:runQuery`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Goog-Api-Key": firebaseConfig.apiKey,
-        },
+        headers: firestoreHeaders(idToken),
         body: JSON.stringify({
           structuredQuery: {
             from: [{ collectionId: "users" }],
