@@ -504,7 +504,7 @@ function ClubIdentityCard() {
 
         <p className="mt-2 text-xs text-zks-text-muted sm:text-sm">
 
-          Grunwaldzka 46 · 78-200 Białogard
+          ul. Kościelna 1 · 78-200 Białogard
 
         </p>
 

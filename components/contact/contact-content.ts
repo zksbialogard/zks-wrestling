@@ -10,15 +10,15 @@ export const contactIntro = {
 
 export const clubContact = {
   name: "ZKS Białogard",
-  street: "Grunwaldzka 46",
+  street: "ul. Kościelna 1",
   city: "78-200 Białogard",
   phone: "790 335 967",
   phoneHref: "tel:+48790335967",
   email: "zksbialogard@wp.pl",
-  mapsQuery: "Grunwaldzka 46, 78-200 Białogard",
-  mapsUrl: "https://www.google.com/maps/search/?api=1&query=Grunwaldzka+46+78-200+Białogard",
+  mapsQuery: "ul. Kościelna 1, 78-200 Białogard",
+  mapsUrl: "https://www.google.com/maps/search/?api=1&query=ul.+Kościelna+1+78-200+Białogard",
   mapsEmbedUrl:
-    "https://maps.google.com/maps?q=Grunwaldzka+46,+78-200+Białogard&z=15&output=embed",
+    "https://maps.google.com/maps?q=ul.+Kościelna+1,+78-200+Białogard&z=15&output=embed",
 };
 
 export const contactChannels = [

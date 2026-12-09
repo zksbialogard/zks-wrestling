@@ -12,7 +12,7 @@ export default function OrganizationJsonLd() {
       "Klub sportowy ZKS Białogard — zapasy, treningi młodzieżowe i zawody. Oficjalna aplikacja klubowa dla rodziców i zawodników.",
     address: {
       "@type": "PostalAddress",
-      streetAddress: "Grunwaldzka 46",
+      streetAddress: "ul. Kościelna 1",
       addressLocality: "Białogard",
       postalCode: "78-200",
       addressCountry: "PL",
