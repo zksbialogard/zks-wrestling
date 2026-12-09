@@ -63,7 +63,7 @@ export default function AdminUzytkownicyPage() {
       setParentsLoading(true);
       const data = await loadAdminClubRoster();
       setParents(data.parents);
-      setSelected(data.map((parent) => parent.uid));
+      setSelected(data.parents.map((parent) => parent.uid));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się pobrać rodziców.");
     } finally {
