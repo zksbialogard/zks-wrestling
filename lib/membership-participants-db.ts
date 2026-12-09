@@ -1,8 +1,16 @@
+import {
+  isParticipantNameConflict,
+  membershipParticipantWriteError,
+  participantUniqueNameKey,
+  planMembershipParticipantUpserts,
+  type PlannedParticipantRow,
+} from "./membership-participant-identity";
 import { createSupabaseAdmin } from "./supabase";
 import {
   supabaseRestInsert,
   supabaseRestInsertMany,
   supabaseRestPatch,
+  supabaseRestSelect,
 } from "./supabase-rest";
 import type {
   MembershipParticipantInsert,
@@ -80,19 +88,168 @@ export async function createMembershipParticipant(input: MembershipParticipantIn
   return participant;
 }
 
-function findExistingParticipant(
-  input: MembershipParticipantInsert,
-  byChildId: Map<string, MembershipParticipantRecord>,
-  byName: Map<string, MembershipParticipantRecord>
-) {
-  if (input.child_id) {
-    const byId = byChildId.get(input.child_id);
-    if (byId) {
-      return byId;
+const PARTICIPANT_PAGE_SIZE = 1000;
+
+function participantWritePayload(row: PlannedParticipantRow) {
+  return {
+    child_name: row.child_name.trim(),
+    child_surname: row.child_surname.trim(),
+    child_id: row.child_id,
+    parent_uid: row.parent_uid,
+    active: row.active,
+    source: row.source,
+    notes: row.notes,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function recordFromWrite(
+  id: string,
+  row: PlannedParticipantRow,
+  previous?: MembershipParticipantRecord | null
+): MembershipParticipantRecord {
+  const now = new Date().toISOString();
+
+  return {
+    id,
+    child_name: row.child_name.trim(),
+    child_surname: row.child_surname.trim(),
+    child_id: row.child_id,
+    parent_uid: row.parent_uid,
+    active: row.active,
+    source: row.source,
+    notes: row.notes,
+    created_at: previous?.created_at || now,
+    updated_at: now,
+  };
+}
+
+export async function listMembershipParticipantsStrict() {
+  const rows = await readAllMembershipParticipants();
+
+  return rows.sort((left, right) => {
+    const surname = left.child_surname.localeCompare(right.child_surname, "pl");
+    if (surname !== 0) return surname;
+    return left.child_name.localeCompare(right.child_name, "pl");
+  });
+}
+
+async function readAllMembershipParticipants() {
+  const rows: MembershipParticipantRecord[] = [];
+
+  for (let offset = 0; offset < 10000; offset += PARTICIPANT_PAGE_SIZE) {
+    const page = await supabaseRestSelect<MembershipParticipantRecord>(
+      "membership_participants",
+      {},
+      {
+        order: "id.asc",
+        limit: PARTICIPANT_PAGE_SIZE,
+        offset,
+      }
+    );
+
+    rows.push(...page);
+
+    if (page.length < PARTICIPANT_PAGE_SIZE) {
+      break;
     }
   }
 
-  return byName.get(normalizeParticipantKey(input.child_name, input.child_surname));
+  return rows;
+}
+
+async function patchParticipant(id: string, row: PlannedParticipantRow, attempt = 0) {
+  const surname =
+    attempt === 0
+      ? row.child_surname
+      : `${row.child_surname.trim()} · ${row.child_id || id}-${attempt + 1}`;
+
+  try {
+    await supabaseRestPatch(
+      "membership_participants",
+      { id: `eq.${id}` },
+      participantWritePayload({ ...row, child_surname: surname })
+    );
+    return surname;
+  } catch (error) {
+    if (!isParticipantNameConflict(error) || attempt >= 4) {
+      throw error;
+    }
+
+    return patchParticipant(id, row, attempt + 1);
+  }
+}
+
+async function insertParticipantRow(
+  row: PlannedParticipantRow,
+  attempt = 0
+): Promise<MembershipParticipantRecord> {
+  const surname =
+    attempt === 0
+      ? row.child_surname
+      : `${row.child_surname.trim().replace(/(?: · [A-Za-z0-9_-]+)+$/u, "")} · ${row.child_id || "id"}-${attempt + 1}`;
+
+  try {
+    const created = await supabaseRestInsert("membership_participants", participantWritePayload({
+      ...row,
+      child_surname: surname,
+    }));
+
+    return created as MembershipParticipantRecord;
+  } catch (error) {
+    if (!isParticipantNameConflict(error) || attempt >= 4) {
+      throw error;
+    }
+
+    const existing = await readAllMembershipParticipants();
+    const byChild = row.child_id
+      ? existing.find((item) => item.child_id === row.child_id)
+      : undefined;
+    const attemptedKey = participantUniqueNameKey(row.child_name, surname);
+    const byName = existing.find(
+      (item) => participantUniqueNameKey(item.child_name, item.child_surname) === attemptedKey
+    );
+    const samePerson =
+      byName && (!row.child_id || !byName.child_id || byName.child_id === row.child_id);
+    const match = byChild || (samePerson ? byName : undefined);
+
+    if (match) {
+      const storedSurname = await patchParticipant(match.id, {
+        ...row,
+        child_surname: byName && byName.id !== match.id ? surname : row.child_surname,
+      });
+
+      return recordFromWrite(match.id, { ...row, child_surname: storedSurname }, match);
+    }
+
+    return insertParticipantRow(row, attempt + 1);
+  }
+}
+
+async function insertPlannedParticipants(rows: PlannedParticipantRow[]) {
+  if (!rows.length) {
+    return [] as MembershipParticipantRecord[];
+  }
+
+  try {
+    return (await supabaseRestInsertMany(
+      "membership_participants",
+      rows.map((row) => participantWritePayload(row))
+    )) as MembershipParticipantRecord[];
+  } catch (error) {
+    if (!isParticipantNameConflict(error)) {
+      throw error;
+    }
+
+    console.error("membership participants: kolizja imienia i nazwiska, zapis pojedynczo");
+    const inserted: MembershipParticipantRecord[] = [];
+
+    for (const row of rows) {
+      inserted.push(await insertParticipantRow(row));
+    }
+
+    return inserted;
+  }
 }
 
 export async function upsertMembershipParticipantsBulk(
@@ -102,97 +259,39 @@ export async function upsertMembershipParticipantsBulk(
     return { inserted: [], updated: [], participants: [] };
   }
 
-  const existing = await listMembershipParticipants(false);
-  const byChildId = new Map<string, MembershipParticipantRecord>();
-  const byName = new Map<string, MembershipParticipantRecord>();
+  try {
+    const existing = await readAllMembershipParticipants();
+    const plan = planMembershipParticipantUpserts(existing, inputs);
+    const existingById = new Map(existing.map((item) => [item.id, item]));
+    const updated: MembershipParticipantRecord[] = [];
 
-  for (const item of existing) {
-    if (item.child_id) {
-      byChildId.set(item.child_id, item);
-    }
-
-    byName.set(normalizeParticipantKey(item.child_name, item.child_surname), item);
-  }
-
-  const toInsert: MembershipParticipantInsert[] = [];
-  const updated: MembershipParticipantRecord[] = [];
-
-  for (const input of inputs) {
-    const found = findExistingParticipant(input, byChildId, byName);
-
-    if (found) {
-      const nextActive = input.active ?? true;
-      const nextChildId = input.child_id ?? found.child_id ?? null;
-      const nextParentUid = input.parent_uid ?? found.parent_uid ?? null;
-      const nextNotes = input.notes ?? found.notes ?? null;
-      const nextSource = input.source ?? found.source;
-      const unchanged =
-        found.active === nextActive &&
-        found.child_name === input.child_name.trim() &&
-        found.child_surname === input.child_surname.trim() &&
-        (found.child_id ?? null) === nextChildId &&
-        (found.parent_uid ?? null) === nextParentUid &&
-        (found.notes ?? null) === nextNotes &&
-        found.source === nextSource;
-
-      if (unchanged) {
+    for (const item of plan) {
+      if (item.action !== "update" || !item.id) {
         continue;
       }
 
-      await supabaseRestPatch(
-        "membership_participants",
-        { id: `eq.${found.id}` },
-        {
-          active: input.active ?? true,
-          child_name: input.child_name.trim(),
-          child_surname: input.child_surname.trim(),
-          child_id: input.child_id ?? found.child_id,
-          parent_uid: input.parent_uid ?? found.parent_uid,
-          notes: input.notes ?? found.notes,
-          source: input.source ?? found.source,
-          updated_at: new Date().toISOString(),
-        }
+      const storedSurname = await patchParticipant(item.id, item.row);
+      updated.push(
+        recordFromWrite(
+          item.id,
+          { ...item.row, child_surname: storedSurname },
+          existingById.get(item.id)
+        )
       );
-      const refreshed = await getMembershipParticipantById(found.id);
-      if (refreshed) {
-        updated.push(refreshed);
-        if (refreshed.child_id) {
-          byChildId.set(refreshed.child_id, refreshed);
-        }
-        byName.set(
-          normalizeParticipantKey(refreshed.child_name, refreshed.child_surname),
-          refreshed
-        );
-      }
-      continue;
     }
 
-    toInsert.push(input);
+    const inserted = await insertPlannedParticipants(
+      plan.filter((item) => item.action === "insert").map((item) => item.row)
+    );
+
+    return {
+      inserted,
+      updated,
+      participants: [...inserted, ...updated],
+    };
+  } catch (error) {
+    throw membershipParticipantWriteError(error);
   }
-
-  const inserted = toInsert.length
-    ? ((await supabaseRestInsertMany("membership_participants", toInsert.map((item) => ({
-        ...item,
-        child_name: item.child_name.trim(),
-        child_surname: item.child_surname.trim(),
-        active: item.active ?? true,
-        source: item.source ?? "import",
-        updated_at: new Date().toISOString(),
-      })))) as MembershipParticipantRecord[])
-    : [];
-
-  for (const item of inserted) {
-    if (item.child_id) {
-      byChildId.set(item.child_id, item);
-    }
-    byName.set(normalizeParticipantKey(item.child_name, item.child_surname), item);
-  }
-
-  return {
-    inserted,
-    updated,
-    participants: [...inserted, ...updated],
-  };
 }
 
 export async function updateMembershipParticipant(

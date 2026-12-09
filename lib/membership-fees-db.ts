@@ -77,7 +77,34 @@ export async function createMembershipFeesBulk(inputs: MembershipFeeInsert[]) {
     updated_at: new Date().toISOString(),
   }));
 
-  return (await supabaseRestInsertMany("membership_fees", rows)) as MembershipFeeRecord[];
+  try {
+    return (await supabaseRestInsertMany("membership_fees", rows)) as MembershipFeeRecord[];
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    const duplicate = message.includes("duplicate key") || message.includes("membership_fees_child_period_uidx");
+
+    if (!duplicate) {
+      throw error;
+    }
+
+    const created: MembershipFeeRecord[] = [];
+
+    for (const row of rows) {
+      try {
+        created.push((await supabaseRestInsert("membership_fees", row)) as MembershipFeeRecord);
+      } catch (rowError) {
+        const rowMessage = rowError instanceof Error ? rowError.message : "";
+        const rowDuplicate =
+          rowMessage.includes("duplicate key") || rowMessage.includes("membership_fees_child_period_uidx");
+
+        if (!rowDuplicate) {
+          throw rowError;
+        }
+      }
+    }
+
+    return created;
+  }
 }
 
 export async function listUnpaidMembershipFees() {

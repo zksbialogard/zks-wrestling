@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 
 import {
-  listMembershipParticipants,
+  listMembershipParticipantsStrict,
   updateMembershipParticipant,
 } from "@/lib/membership-participants-db";
 import {
@@ -29,7 +29,9 @@ export async function GET(request: Request) {
       return NextResponse.json({ ok: true, preview });
     }
 
-    const participants = await listMembershipParticipants(activeOnly);
+    const participants = (await listMembershipParticipantsStrict()).filter((item) =>
+      activeOnly ? item.active : true
+    );
 
     return NextResponse.json({
       ok: true,

@@ -2,7 +2,7 @@ import { fetchAllClubChildren, type ClubChild } from "./firebase-children";
 import type { MembershipParticipantInsert, MembershipParticipantRecord } from "./membership-fee-types";
 import type { ParsedParticipantRow } from "./membership-list-import";
 import {
-  listMembershipParticipants,
+  listMembershipParticipantsStrict,
   normalizeParticipantKey,
   upsertMembershipParticipantsBulk,
 } from "./membership-participants-db";
@@ -81,7 +81,7 @@ export async function importMembershipParticipants(rows: ParsedParticipantRow[])
 export async function previewMembershipParticipantsFromApp() {
   const [children, existing] = await Promise.all([
     fetchAllClubChildren(),
-    listMembershipParticipants(false),
+    listMembershipParticipantsStrict(),
   ]);
 
   const uniqueChildren = dedupeClubChildren(children);
@@ -207,7 +207,8 @@ export async function addMembershipParticipantManual(input: {
 }
 
 export async function getActiveMembershipParticipantsForFees() {
-  return listMembershipParticipants(true);
+  const participants = await listMembershipParticipantsStrict();
+  return participants.filter((item) => item.active);
 }
 
 export { participantChildId, matchClubChild, normalizeName };

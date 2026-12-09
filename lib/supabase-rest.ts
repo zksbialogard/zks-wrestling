@@ -149,7 +149,7 @@ export async function supabaseRestPatch(
 export async function supabaseRestSelect<T>(
   table: string,
   filters: Record<string, string> = {},
-  options: { order?: string; limit?: number } = {}
+  options: { order?: string; limit?: number; offset?: number } = {}
 ): Promise<T[]> {
   const url = resolveSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const key = getServiceRoleKey();
@@ -164,6 +164,10 @@ export async function supabaseRestSelect<T>(
 
   if (options.limit) {
     queryParts.push(`limit=${options.limit}`);
+  }
+
+  if (typeof options.offset === "number") {
+    queryParts.push(`offset=${options.offset}`);
   }
 
   const query = queryParts.length ? `?${queryParts.join("&")}` : "";

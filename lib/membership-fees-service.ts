@@ -142,7 +142,13 @@ export async function generateFeesFromAdminRoster(
   }
 
   await saveMembershipRosterFromAdmin(children);
-  return generateMembershipFeesForPeriod(periodMonth, { syncFromApp: false });
+  const result = await generateMembershipFeesForPeriod(periodMonth, { syncFromApp: false });
+
+  if (!result.totalChildren) {
+    throw new Error("Lista uczestników nie zapisała się. Odśwież stronę i spróbuj ponownie.");
+  }
+
+  return result;
 }
 
 export async function generateMembershipFeesForPeriod(
