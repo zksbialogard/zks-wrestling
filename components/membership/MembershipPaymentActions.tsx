@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Banknote, Check, Copy, Loader2, QrCode, Smartphone } from "lucide-react";
+import { Banknote, Check, Coins, Copy, Loader2, QrCode, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -15,6 +15,7 @@ import {
   MEMBERSHIP_BANK_RECIPIENT,
   MEMBERSHIP_BLIK_PHONE,
   MEMBERSHIP_BLIK_PHONE_DISPLAY,
+  type MembershipPaymentMethod,
 } from "@/lib/membership-payment-config";
 import {
   buildBlikPaymentText,
@@ -60,7 +61,7 @@ function PaymentField({
 
 export default function MembershipPaymentActions({ fee, onPaid }: Props) {
   const [method, setMethod] = useState<PayMethod | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<MembershipPaymentMethod | null>(null);
   const [showQr, setShowQr] = useState(false);
 
   const childName = `${fee.child_name} ${fee.child_surname}`.trim();
@@ -83,23 +84,23 @@ export default function MembershipPaymentActions({ fee, onPaid }: Props) {
     }
   }
 
-  async function confirmPayment() {
-    if (!method) return;
-
-    setConfirming(true);
+  async function confirmPayment(selected: MembershipPaymentMethod) {
+    setConfirming(selected);
 
     try {
-      await reportMembershipFeePayment(fee.id, method);
+      await reportMembershipFeePayment(fee.id, selected);
       toast.success(
-        method === "blik"
+        selected === "blik"
           ? "Zapisano płatność BLIK. Klub dostał powiadomienie."
-          : "Zapisano przelew. Klub dostał powiadomienie."
+          : selected === "cash"
+            ? "Zapisano płatność gotówką. Klub dostał powiadomienie."
+            : "Zapisano przelew. Klub dostał powiadomienie."
       );
       onPaid?.();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Nie udało się zapisać płatności.");
     } finally {
-      setConfirming(false);
+      setConfirming(null);
     }
   }
 
@@ -110,8 +111,9 @@ export default function MembershipPaymentActions({ fee, onPaid }: Props) {
       <div className="grid gap-2 sm:grid-cols-2">
         <button
           type="button"
+          disabled={Boolean(confirming)}
           onClick={() => setMethod("transfer")}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-xs ${
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-xs disabled:opacity-60 ${
             method === "transfer" ? "zks-btn-primary" : "zks-btn-outline"
           }`}
         >
@@ -120,8 +122,9 @@ export default function MembershipPaymentActions({ fee, onPaid }: Props) {
         </button>
         <button
           type="button"
+          disabled={Boolean(confirming)}
           onClick={() => setMethod("blik")}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-xs ${
+          className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-xs disabled:opacity-60 ${
             method === "blik" ? "zks-btn-primary" : "zks-btn-outline"
           }`}
         >
@@ -129,6 +132,24 @@ export default function MembershipPaymentActions({ fee, onPaid }: Props) {
           BLIK
         </button>
       </div>
+
+      <button
+        type="button"
+        disabled={Boolean(confirming)}
+        onClick={() => confirmPayment("cash")}
+        className="zks-btn-outline inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-xs disabled:opacity-60"
+      >
+        {confirming === "cash" ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Coins className="h-4 w-4" />
+        )}
+        Zapłaciłem gotówką
+      </button>
+      <p className="text-sm text-zks-text-muted">
+        Gotówka nie pokazuje konta ani numeru BLIK. Jedno potwierdzenie zapisuje składkę jako
+        opłaconą gotówką i wysyła informację do klubu.
+      </p>
 
       {method === "transfer" ? (
         <div className="space-y-3 rounded-2xl border border-zks-gold-mid/20 bg-zks-black/30 p-4">
@@ -232,16 +253,21 @@ export default function MembershipPaymentActions({ fee, onPaid }: Props) {
       {method ? (
         <button
           type="button"
-          disabled={confirming}
-          onClick={confirmPayment}
+          disabled={Boolean(confirming)}
+          onClick={() => confirmPayment(method)}
           className="zks-btn-primary inline-flex w-full items-center justify-center gap-2 px-4 py-3.5 text-xs disabled:opacity-60"
         >
-          {confirming ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+          {confirming === method ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Check className="h-4 w-4" />
+          )}
           {method === "blik" ? "Zapłaciłem BLIKIEM" : "Zapłaciłem przelewem"}
         </button>
       ) : (
         <p className="text-sm text-zks-text-muted">
-          Po płatności w banku potwierdź ją tutaj. Klub od razu zobaczy kto zapłacił i w jaki sposób.
+          Po płatności w banku wybierz przelew albo BLIK i potwierdź. Klub zobaczy kto zapłacił i w
+          jaki sposób.
         </p>
       )}
     </div>

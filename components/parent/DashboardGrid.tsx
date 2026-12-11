@@ -316,7 +316,7 @@ export default function DashboardGrid() {
             href="/panel-rodzica/skladki"
             icon={Wallet}
             title="Opłaty"
-            description="Składki członkowskie — opłać z aplikacji przyciskiem „Zrób przelew” lub „BLIK”."
+            description="Składki członkowskie — przelew, BLIK albo potwierdzenie gotówki."
           />
           <DashboardCard
             href="/panel-rodzica/powiadomienia"

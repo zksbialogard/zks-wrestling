@@ -287,9 +287,20 @@ async function listAdminUserUids() {
   return [...new Set([...fromDb, ...fromFirestore].map((user) => user.uid).filter(Boolean))];
 }
 
+function parentPaymentNote(method: MembershipPaymentMethod) {
+  switch (method) {
+    case "blik":
+      return "Rodzic opłacił BLIKIEM w aplikacji.";
+    case "cash":
+      return "Rodzic opłacił gotówką w aplikacji.";
+    default:
+      return "Rodzic opłacił przelewem w aplikacji.";
+  }
+}
+
 async function notifyAdminsAboutParentPayment(
   fee: MembershipFeeRecord,
-  method: "transfer" | "blik"
+  method: MembershipPaymentMethod
 ) {
   const reminderKey = `${fee.period_month}_parent_paid_${method}_${Date.now()}`;
 
@@ -331,7 +342,7 @@ async function notifyAdminsAboutParentPayment(
 export async function reportParentMembershipFeePayment(
   feeId: string,
   parentUid: string,
-  method: "transfer" | "blik"
+  method: MembershipPaymentMethod
 ) {
   const fee = await getMembershipFeeById(feeId);
 
@@ -349,10 +360,7 @@ export async function reportParentMembershipFeePayment(
 
   const paid = await markMembershipFeePaid(feeId, parentUid, {
     paymentMethod: method,
-    paidNote:
-      method === "blik"
-        ? "Rodzic opłacił BLIKIEM w aplikacji."
-        : "Rodzic opłacił przelewem w aplikacji.",
+    paidNote: parentPaymentNote(method),
   });
 
   const notified = await notifyAdminsAboutParentPayment(paid, method);

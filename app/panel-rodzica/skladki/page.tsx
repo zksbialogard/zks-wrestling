@@ -69,8 +69,9 @@ export default function ParentSkladkiPage() {
       </h2>
       <p className="mt-2 max-w-2xl text-sm text-zks-text-muted">
         Składka członkowska {formatMembershipAmount(MEMBERSHIP_FEE_GROSZE)} miesięcznie za każde
-        dziecko. Wybierz przelew albo BLIK, opłać w banku i potwierdź — klub od razu dostaje
-        informację, kto zapłacił i w jaki sposób.
+        dziecko. Przelew i BLIK opłacasz w banku, a potem potwierdzasz. Jeśli zapłaciłeś
+        gotówką, wystarczy jedno potwierdzenie — klub od razu dostaje informację, kto zapłacił
+        i w jaki sposób.
       </p>
 
       {loading ? (

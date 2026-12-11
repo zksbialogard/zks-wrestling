@@ -1,5 +1,6 @@
 import { auth } from "./firebase";
 import type { MembershipFeeRecord, MembershipFeeStatus } from "./membership-fee-types";
+import type { MembershipPaymentMethod } from "./membership-payment-config";
 
 async function getAuthHeader() {
   const user = auth.currentUser;
@@ -32,7 +33,7 @@ export async function fetchMyMembershipFees() {
 
 export async function reportMembershipFeePayment(
   feeId: string,
-  method: "transfer" | "blik"
+  method: MembershipPaymentMethod
 ) {
   const headers = await getAuthHeader();
   const response = await fetch(`/api/membership-fees/${feeId}/report-payment`, {

@@ -27,7 +27,7 @@ export async function POST(request: Request, context: RouteContext) {
     const body = (await request.json()) as { method?: string };
     const method = body.method;
 
-    if (!method || !isMembershipPaymentMethod(method) || method === "cash") {
+    if (!method || !isMembershipPaymentMethod(method)) {
       return NextResponse.json({ error: "Niepoprawna metoda płatności." }, { status: 400 });
     }
 
