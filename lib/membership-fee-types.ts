@@ -126,6 +126,40 @@ export function hasPendingParentPaymentReport(
   );
 }
 
+const PARENT_RECORDED_METHODS = ["cash", "transfer", "blik"] as const;
+
+/**
+ * Parent undo is limited to their own child's fee with method cash, transfer, or blik.
+ * If recorded_by_uid is another person (admin cash or transfer outside the app), undo is blocked.
+ * A missing recorder still allows undo, because that row does not say who marked it.
+ */
+export function parentCanUndoOwnMembershipFee(
+  fee: Pick<
+    MembershipFeeRecord,
+    "status" | "parent_uid" | "recorded_by_uid" | "payment_method"
+  >,
+  parentUid: string
+) {
+  if (fee.status !== "paid" || !parentUid || fee.parent_uid !== parentUid) {
+    return false;
+  }
+
+  if (
+    !fee.payment_method ||
+    !PARENT_RECORDED_METHODS.includes(
+      fee.payment_method as (typeof PARENT_RECORDED_METHODS)[number]
+    )
+  ) {
+    return false;
+  }
+
+  if (fee.recorded_by_uid && fee.recorded_by_uid !== parentUid) {
+    return false;
+  }
+
+  return true;
+}
+
 export function membershipFeeTitle(periodMonth: string) {
   return `Składka członkowska — ${formatPeriodMonthLabel(periodMonth)}`;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { CheckCircle2, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -13,10 +13,12 @@ import {
   formatMembershipPaidAt,
   formatPeriodMonthLabel,
   paidMembershipFeeLabel,
+  parentCanUndoOwnMembershipFee,
 } from "@/lib/membership-fee-types";
 import { membershipPaymentMethodLabel } from "@/lib/membership-payment-config";
 import {
   fetchMyMembershipFees,
+  undoMembershipFeePayment,
   type MembershipFeeItem,
 } from "@/lib/membership-fees-client";
 
@@ -24,6 +26,7 @@ export default function ParentSkladkiPage() {
   const { user } = useAuth();
   const [fees, setFees] = useState<MembershipFeeItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [undoingId, setUndoingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -62,6 +65,24 @@ export default function ParentSkladkiPage() {
     [relevantFees]
   );
 
+  async function undoPayment(fee: MembershipFeeItem) {
+    if (!window.confirm("Na pewno? Składka wróci jako nieopłacona.")) {
+      return;
+    }
+
+    setUndoingId(fee.id);
+
+    try {
+      await undoMembershipFeePayment(fee.id);
+      toast.success("Cofnięto płatność. Składka jest znowu nieopłacona.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się cofnąć płatności.");
+    } finally {
+      setUndoingId(null);
+    }
+  }
+
   return (
     <div className="min-w-0">
       <h2 className="font-[family-name:var(--font-heading)] text-2xl font-bold uppercase text-white sm:text-3xl">
@@ -71,7 +92,7 @@ export default function ParentSkladkiPage() {
         Składka członkowska {formatMembershipAmount(MEMBERSHIP_FEE_GROSZE)} miesięcznie za każde
         dziecko. Przelew i BLIK opłacasz w banku, a potem potwierdzasz. Jeśli zapłaciłeś
         gotówką, wystarczy jedno potwierdzenie — klub od razu dostaje informację, kto zapłacił
-        i w jaki sposób.
+        i w jaki sposób. Własne potwierdzenie możesz cofnąć, jeśli okazało się pomyłką.
       </p>
 
       {loading ? (
@@ -114,17 +135,38 @@ export default function ParentSkladkiPage() {
           {paidFees.map((fee) => {
             const method = membershipPaymentMethodLabel(fee.payment_method);
             const when = formatMembershipPaidAt(fee.paid_at);
+            const canUndo = Boolean(user && parentCanUndoOwnMembershipFee(fee, user.uid));
+            const undoing = undoingId === fee.id;
 
             return (
               <li
                 key={fee.id}
                 className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm text-emerald-300"
               >
-                <p>
-                  {fee.child_name} {fee.child_surname} — {paidMembershipFeeLabel(fee.period_month)}
-                  {method !== "—" ? ` · ${method}` : ""}
-                </p>
-                {when ? <p className="mt-1 text-xs text-emerald-200/70">{when}</p> : null}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p>
+                      {fee.child_name} {fee.child_surname} — {paidMembershipFeeLabel(fee.period_month)}
+                      {method !== "—" ? ` · ${method}` : ""}
+                    </p>
+                    {when ? <p className="mt-1 text-xs text-emerald-200/70">{when}</p> : null}
+                  </div>
+                  {canUndo ? (
+                    <button
+                      type="button"
+                      disabled={Boolean(undoingId)}
+                      onClick={() => void undoPayment(fee)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 px-3 py-2 text-xs font-medium text-emerald-100 transition hover:bg-emerald-500/10 disabled:opacity-60"
+                    >
+                      {undoing ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Undo2 className="h-3.5 w-3.5" />
+                      )}
+                      Jednak nie zapłaciłem
+                    </button>
+                  ) : null}
+                </div>
               </li>
             );
           })}

@@ -50,6 +50,21 @@ export async function reportMembershipFeePayment(
   return result as { ok: true; notified: boolean };
 }
 
+export async function undoMembershipFeePayment(feeId: string) {
+  const headers = await getAuthHeader();
+  const response = await fetch(`/api/membership-fees/${feeId}/undo-payment`, {
+    method: "POST",
+    headers,
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się cofnąć płatności.");
+  }
+
+  return result as { ok: true; notified: boolean };
+}
+
 export async function fetchAdminMembershipFees(periodMonth?: string) {
   const headers = await getAuthHeader();
   const url = periodMonth

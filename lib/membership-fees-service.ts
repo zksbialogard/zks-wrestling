@@ -23,6 +23,7 @@ import {
   getWarsawCalendarParts,
   membershipFeeAdminNotifyLabel,
   membershipFeeTitle,
+  parentCanUndoOwnMembershipFee,
   type MembershipFeeRecord,
   type MembershipFeeStatus,
   type MembershipParticipantRecord,
@@ -339,6 +340,44 @@ async function notifyAdminsAboutParentPayment(
   return true;
 }
 
+async function notifyAdminsAboutParentUndo(fee: MembershipFeeRecord) {
+  const reminderKey = `${fee.period_month}_parent_undo_${Date.now()}`;
+
+  if (await hasReminderBeenSent(fee.id, reminderKey)) {
+    return false;
+  }
+
+  const adminUids = await listAdminUserUids();
+
+  if (!adminUids.length) {
+    return false;
+  }
+
+  const methodLabel = membershipPaymentMethodLabel(fee.payment_method);
+  const title = `${membershipFeeAdminNotifyLabel(fee)} — cofnięte`;
+  const body = `Rodzic cofnął płatność (${methodLabel}). Składka jest znowu nieopłacona.`;
+
+  await createNotificationRecordsBulk(
+    adminUids.map((user_uid) => ({
+      user_uid,
+      type: "membership_fee",
+      title,
+      body,
+      link: "/admin/skladki",
+      channels: ["in_app", "push"],
+    }))
+  );
+
+  await sendWebPushToUsers(adminUids, {
+    title,
+    body,
+    url: "/admin/skladki",
+  });
+
+  await recordReminderSent(fee.id, reminderKey);
+  return true;
+}
+
 export async function reportParentMembershipFeePayment(
   feeId: string,
   parentUid: string,
@@ -366,6 +405,36 @@ export async function reportParentMembershipFeePayment(
   const notified = await notifyAdminsAboutParentPayment(paid, method);
 
   return { fee: paid, notified };
+}
+
+export async function undoParentMembershipFeePayment(feeId: string, parentUid: string) {
+  const fee = await getMembershipFeeById(feeId);
+
+  if (!fee) {
+    throw new Error("Nie znaleziono składki.");
+  }
+
+  if (fee.parent_uid !== parentUid) {
+    throw new Error("Brak dostępu do tej składki.");
+  }
+
+  if (fee.status !== "paid") {
+    throw new Error("Ta składka nie jest opłacona.");
+  }
+
+  if (!parentCanUndoOwnMembershipFee(fee, parentUid)) {
+    throw new Error("Tej płatności nie cofniesz — oznaczył ją klub.");
+  }
+
+  const reverted = await revertMembershipFeePayment(feeId, parentUid);
+
+  if (!reverted) {
+    throw new Error("Nie udało się cofnąć płatności.");
+  }
+
+  const notified = await notifyAdminsAboutParentUndo(fee);
+
+  return { fee: reverted, notified };
 }
 
 export async function confirmParentReportedMembershipFee(feeId: string, recordedByUid: string) {
