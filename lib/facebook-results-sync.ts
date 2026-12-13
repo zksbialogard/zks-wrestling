@@ -17,6 +17,7 @@ import {
   extractLocation,
   extractYearFromPost,
   isResultPost,
+  postPublishedDate,
   parseResultsFromMessage,
 } from "./facebook-results-parser";
 import {
@@ -212,7 +213,7 @@ export function mapPostsToRows(posts: FacebookPost[], year = FACEBOOK_RESULTS_YE
     if (!parsed.length) continue;
 
     const eventTitle = extractEventTitle(message);
-    const eventDate = extractEventDate(message, post.created_time);
+    const eventDate = postPublishedDate(post) || extractEventDate(message, post.created_time);
     const location = extractLocation(message);
     const clubPlace = extractClubPlace(message);
 
@@ -250,11 +251,11 @@ function buildRowKey(row: FacebookResultInput) {
 function dedupeRows(seedRows: FacebookResultInput[], postRows: FacebookResultInput[]) {
   const unique = new Map<string, FacebookResultInput>();
 
-  for (const row of postRows) {
+  for (const row of seedRows) {
     unique.set(buildRowKey(row), row);
   }
 
-  for (const row of seedRows) {
+  for (const row of postRows) {
     unique.set(buildRowKey(row), row);
   }
 

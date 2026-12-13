@@ -29,6 +29,10 @@
       "schedule": "0 6 * * *"
     },
     {
+      "path": "/api/cron/facebook-results?slot=evening",
+      "schedule": "0 16 * * *"
+    },
+    {
       "path": "/api/cron/membership-fees",
       "schedule": "0 7 * * *"
     }

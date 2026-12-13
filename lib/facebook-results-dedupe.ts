@@ -28,6 +28,7 @@ function athleteResultKey(row: {
   weight_class?: string | null;
 }) {
   return [
+    row.event_date?.slice(0, 10) || "unknown-date",
     extractEventSignature(row.event_title),
     normalizeAthleteNameKey(row.athlete_name),
     row.place,
@@ -88,10 +89,12 @@ function mergeEventGroups(events: FacebookEventResults[]): FacebookEventResults[
     existing.news_post_id = existing.news_post_id || event.news_post_id || null;
   }
 
-  return Array.from(grouped.values()).map((group) => ({
-    ...group,
-    results: dedupeResultsInEvent(group.results),
-  }));
+  return Array.from(grouped.values())
+    .map((group) => ({
+      ...group,
+      results: dedupeResultsInEvent(group.results),
+    }))
+    .sort((left, right) => (right.event_date || "").localeCompare(left.event_date || ""));
 }
 
 function dedupeResultsInEvent(results: ResultRow[]) {

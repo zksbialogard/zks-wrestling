@@ -142,12 +142,8 @@ export function isSameCompetitionEvent(
   }
 
   if (!leftDate || !rightDate) {
-    return true;
+    return false;
   }
 
-  if (leftDate.slice(0, 10) === rightDate.slice(0, 10)) {
-    return true;
-  }
-
-  return datesWithinRange(leftDate, rightDate);
+  return leftDate.slice(0, 10) === rightDate.slice(0, 10);
 }

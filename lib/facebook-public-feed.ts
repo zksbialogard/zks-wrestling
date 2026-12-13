@@ -34,42 +34,81 @@ function extractTimestamp(html: string, postId: string) {
   return new Date().toISOString();
 }
 
-function parsePostsFromHtml(html: string, pageUrl: string): FacebookPost[] {
-  const posts = new Map<string, FacebookPost>();
+function pagePostUrl(pageUrl: string, postId: string) {
+  const slug = pageUrl.replace(/^https?:\/\/(www\.)?facebook\.com\//, "");
+  return `https://www.facebook.com/${slug}/posts/${postId}`;
+}
 
-  const combinedPattern =
-    /"post_id":"(\d+)"[\s\S]{0,4000}?"message":\{"text":"((?:\\.|[^"\\])*)"/g;
+export function parsePostsFromHtml(html: string, pageUrl: string): FacebookPost[] {
+  const slots = new Map<
+    string,
+    { created_time: string; media: Set<string>; permalink: string }
+  >();
 
-  for (const match of html.matchAll(combinedPattern)) {
+  for (const match of html.matchAll(/"post_id":"(\d+)","creation_time":(\d+)/g)) {
     const id = match[1];
-    const message = decodeFacebookText(match[2]).trim();
+    const window = html.slice(match.index ?? 0, (match.index ?? 0) + 4000);
+    const media = new Set(
+      [...window.matchAll(/"id":"(\d{12,})"/g)].map((item) => item[1]).filter((item) => item !== id)
+    );
+    const permalink = window.match(/pfbid[A-Za-z0-9]+/)?.[0] || "";
+    const created = new Date(Number(match[2]) * 1000);
 
-    if (!message || posts.has(id)) continue;
+    slots.set(id, {
+      created_time: Number.isNaN(created.getTime())
+        ? new Date().toISOString()
+        : created.toISOString(),
+      media,
+      permalink,
+    });
+  }
+
+  const mediaOwner = new Map<string, string | null>();
+  const byPermalink = new Map<string, string>();
+
+  for (const [id, slot] of slots) {
+    for (const mediaId of slot.media) {
+      if (!mediaOwner.has(mediaId)) {
+        mediaOwner.set(mediaId, id);
+      } else if (mediaOwner.get(mediaId) !== id) {
+        mediaOwner.set(mediaId, null);
+      }
+    }
+    if (slot.permalink) {
+      byPermalink.set(slot.permalink, id);
+    }
+  }
+
+  const byMedia = new Map(
+    [...mediaOwner.entries()].filter((entry): entry is [string, string] => Boolean(entry[1]))
+  );
+
+  const posts = new Map<string, FacebookPost>();
+  const messagePattern = /"message":\{"text":"((?:\\.|[^"\\])*)"/g;
+
+  for (const match of html.matchAll(messagePattern)) {
+    const message = decodeFacebookText(match[1]).trim();
+    if (!message) continue;
+
+    const messageAt = match.index ?? 0;
+    const around = html.slice(Math.max(0, messageAt - 8000), messageAt + 4000);
+    const mediaIds = [...around.matchAll(/"id":"(\d{12,})"/g)].map((item) => item[1]);
+    const permalink = around.match(/pfbid[A-Za-z0-9]+/)?.[0] || "";
+    const linkedId =
+      mediaIds.map((mediaId) => byMedia.get(mediaId)).find(Boolean) ||
+      byPermalink.get(permalink) ||
+      "";
+    const slot = linkedId ? slots.get(linkedId) : undefined;
+    const id = linkedId || `public-${hashMessage(message)}`;
+    const existing = posts.get(id);
+
+    if (existing && (existing.message || "").length >= message.length) continue;
 
     posts.set(id, {
       id,
       message,
-      created_time: extractTimestamp(html, id),
-      permalink_url: `https://www.facebook.com/${pageUrl.replace(/^https?:\/\/(www\.)?facebook\.com\//, "")}/posts/${id}`,
-    });
-  }
-
-  if (posts.size > 0) {
-    return Array.from(posts.values());
-  }
-
-  for (const match of html.matchAll(/"message":\{"text":"((?:\\.|[^"\\])*)"/g)) {
-    const message = decodeFacebookText(match[1]).trim();
-    if (!message) continue;
-
-    const syntheticId = `public-${hashMessage(message)}`;
-    if (posts.has(syntheticId)) continue;
-
-    posts.set(syntheticId, {
-      id: syntheticId,
-      message,
-      created_time: new Date().toISOString(),
-      permalink_url: pageUrl,
+      created_time: slot?.created_time || extractTimestamp(html, id),
+      permalink_url: permalink ? pagePostUrl(pageUrl, permalink) : pagePostUrl(pageUrl, id),
     });
   }
 

@@ -59,15 +59,26 @@ export function isResultPost(message: string) {
   return RESULT_KEYWORDS.test(message);
 }
 
-export function extractYearFromPost(post: FacebookPost) {
-  const createdYear = new Date(post.created_time).getUTCFullYear();
-  const messageYear = post.message?.match(/\b(20\d{2})\b/)?.[1];
+export function postPublishedDate(post: Pick<FacebookPost, "created_time">) {
+  const date = new Date(post.created_time);
+  if (Number.isNaN(date.getTime())) return "";
 
-  if (messageYear) {
-    return Number(messageYear);
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Warsaw",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
+export function extractYearFromPost(post: FacebookPost) {
+  const published = postPublishedDate(post);
+  if (published) {
+    return Number(published.slice(0, 4));
   }
 
-  return createdYear;
+  const messageYear = post.message?.match(/\b(20\d{2})\b/)?.[1];
+  return messageYear ? Number(messageYear) : new Date().getFullYear();
 }
 
 export function extractEventDate(message: string, fallbackIso: string) {
@@ -176,11 +187,12 @@ export function extractClubPlace(message: string): number | null {
   }
 
   const romanPlace = message.match(
-    /(?:zajęliśmy|zajęli|wygraliśmy|zajmuje)\s+([IVX]+)\s+miejsce\s+drużynow/i
+    /(?:zajęliśmy|zajęli|wygraliśmy|zajmuje|zajmujemy)[^a-ząćęłńóśźż]{0,8}([IVX]+)\s+miejsce\s+drużynow|drużynowo\s+zajmujemy\s+([IVX]+)\s+miejsce/i
   );
 
   if (romanPlace) {
-    return ROMAN_PLACE[romanPlace[1].toLowerCase()] || null;
+    const token = (romanPlace[1] || romanPlace[2] || "").toLowerCase();
+    return ROMAN_PLACE[token] || null;
   }
 
   return null;
@@ -296,6 +308,24 @@ export function parseResultsFromMessage(message: string): ParsedFacebookResult[]
       placeFromMatch: (match) => parsePlaceToken(match[2]),
       nameGroup: 1,
     },
+    {
+      regex: new RegExp(
+        `(złot\\w*|srebrn\\w*|brązow\\w*)\\s+medal\\w*[\\s\\S]{0,120}?zdobywa\\s+${NAME_PATTERN}`,
+        "giu"
+      ),
+      placeFromMatch: (match) => MEDAL_PLACE[match[1].toLowerCase()] || medalPlaceFromWord(match[1]),
+      nameGroup: 2,
+    },
+    {
+      regex: new RegExp(`v-?ce\\s+mistrz\\w*\\s+(?:polski\\s+)?zostaje\\s+${NAME_PATTERN}`, "giu"),
+      placeFromMatch: () => 2,
+      nameGroup: 1,
+    },
+    {
+      regex: new RegExp(`(?<!v-?ce\\s)mistrz\\w*\\s+polski\\s+zostaje\\s+${NAME_PATTERN}`, "giu"),
+      placeFromMatch: () => 1,
+      nameGroup: 1,
+    },
   ];
 
   for (const { regex, placeFromMatch, nameGroup } of patterns) {
@@ -321,8 +351,87 @@ export function parseResultsFromMessage(message: string): ParsedFacebookResult[]
     }
   }
 
+  results.push(...parseEmojiMedalLines(message, seen));
   results.push(...parseMedalListSections(text, seen));
   results.push(...parseInlinePlaceLines(text, seen));
+
+  return results;
+}
+
+function medalPlaceFromWord(word: string) {
+  const value = word.toLowerCase();
+  if (value.startsWith("złot") || value.startsWith("zlot")) return 1;
+  if (value.startsWith("srebr")) return 2;
+  if (value.startsWith("brąz") || value.startsWith("braz")) return 3;
+  return 0;
+}
+
+function rememberResult(
+  results: ParsedFacebookResult[],
+  seen: Set<string>,
+  athleteName: string,
+  place: number,
+  fragment: string
+) {
+  const name = normalizeAthleteName(athleteName);
+  if (!place || !name || isIgnoredAthleteName(name) || !isValidAthleteName(name)) return;
+
+  const key = `${name}::${place}::`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  results.push({
+    athlete_name: name,
+    place,
+    weight_class: extractWeightClass(fragment),
+    style: extractStyle(fragment),
+  });
+}
+
+function parseEmojiMedalLines(message: string, seen: Set<string>) {
+  const results: ParsedFacebookResult[] = [];
+  const lines = message.split(/\n+/);
+  let sectionPlace = 0;
+
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) {
+      sectionPlace = 0;
+      continue;
+    }
+
+    const emoji = line.match(/^(🥇|🥈|🥉)\s*(.+)$/u);
+    if (emoji) {
+      const place = emoji[1] === "🥇" ? 1 : emoji[1] === "🥈" ? 2 : 3;
+      sectionPlace = place;
+      for (const name of extractNamesFromLine(emoji[2])) {
+        rememberResult(results, seen, name, place, line);
+      }
+      continue;
+    }
+
+    const romanHeader = line.match(/^([IVX]{1,4})\s+miejsc/i);
+    if (romanHeader) {
+      sectionPlace = ROMAN_PLACE[romanHeader[1].toLowerCase()] || 0;
+      continue;
+    }
+
+    if (
+      /dziękuj|dziekuj|wspieraj|podziękow|podziekow|burmistrz|starost/i.test(line)
+    ) {
+      sectionPlace = 0;
+      continue;
+    }
+
+    if (!sectionPlace) continue;
+
+    const names = extractNamesFromLine(line);
+    if (names.length !== 1) {
+      sectionPlace = 0;
+      continue;
+    }
+
+    rememberResult(results, seen, names[0], sectionPlace, line);
+  }
 
   return results;
 }
@@ -505,8 +614,10 @@ function normalizeAthleteName(value: string) {
 }
 
 function extractWeightClass(fragment: string) {
-  const match = fragment.match(/(?:do|kat\.?|kategorii\s+wagowej\s+do)\s*(\d+)\s*kg/i);
-  return match?.[1] || "";
+  const match = fragment.match(
+    /(?:do|kat\.?|kategorii\s+wagowej(?:\s+do)?)\s*(\d+)\s*kg|\b(\d+)\s*kg\b/i
+  );
+  return match?.[1] || match?.[2] || "";
 }
 
 function extractStyle(fragment: string) {
