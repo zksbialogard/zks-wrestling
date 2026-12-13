@@ -10,6 +10,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 
 
 
+import HeroStats from "@/components/hero/HeroStats";
 import ClubLogo from "@/components/ui/ClubLogo";
 
 import {
@@ -103,7 +104,9 @@ export default function AboutClubSection({ variant = "home" }: AboutClubSectionP
 
         </motion.header>
 
-
+        <div className="mb-12 sm:mb-16">
+          <HeroStats />
+        </div>
 
         {/* Karta klubu — na mobile nad tekstem, żeby nie nachodziła na tytuł */}
 

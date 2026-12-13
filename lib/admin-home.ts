@@ -1,5 +1,5 @@
 export type AdminHomeRow = {
-  id: "registrations" | "fees" | "people";
+  id: "event" | "fees" | "people";
   kicker: string;
   title: string;
   description: string;
@@ -8,49 +8,76 @@ export type AdminHomeRow = {
   attention: boolean;
 };
 
-function pendingTitle(count: number) {
+export type AdminHomeNextEvent = {
+  id: string;
+  title: string;
+  dateLabel: string;
+  onListCount: number;
+};
+
+function reportedFeeTitle(count: number) {
   if (count === 1) {
-    return "1 zgłoszenie czeka";
+    return "1 wpłata czeka na potwierdzenie";
   }
 
   const mod10 = count % 10;
   const mod100 = count % 100;
 
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return `${count} zgłoszenia czekają`;
+    return `${count} wpłaty czekają na potwierdzenie`;
   }
 
-  return `${count} zgłoszeń czeka`;
+  return `${count} wpłat czeka na potwierdzenie`;
+}
+
+function onListLabel(count: number) {
+  if (count === 1) {
+    return "1 dziecko na liście";
+  }
+
+  return `${count} dzieci na liście`;
 }
 
 export function buildAdminHomeRows(input: {
-  pendingRegistrationCount: number;
+  nextEvent: AdminHomeNextEvent | null;
+  reportedFeeCount: number;
   athleteCount: number;
   parentCount: number;
 }): AdminHomeRow[] {
-  const pending = input.pendingRegistrationCount;
+  const nextEvent = input.nextEvent;
+  const reported = input.reportedFeeCount;
 
   return [
-    {
-      id: "registrations",
-      kicker: "Zgłoszenia",
-      title: pending > 0 ? pendingTitle(pending) : "Brak zgłoszeń do akceptacji",
-      description:
-        pending > 0
-          ? "Rodzice zapisali dzieci na zawody."
-          : "Nowe zapisy pojawią się tutaj.",
-      href: "/admin/zgloszenia",
-      cta: pending > 0 ? "Sprawdź" : "Zgłoszenia",
-      attention: pending > 0,
-    },
+    nextEvent
+      ? {
+          id: "event",
+          kicker: "Najbliższe zawody",
+          title: nextEvent.title,
+          description: `${nextEvent.dateLabel} · ${onListLabel(nextEvent.onListCount)}`,
+          href: `/admin/zawody/${nextEvent.id}`,
+          cta: "Lista",
+          attention: false,
+        }
+      : {
+          id: "event",
+          kicker: "Najbliższe zawody",
+          title: "Brak najbliższych zawodów",
+          description: "Gdy dodasz start, lista dzieci pojawi się przy tych zawodach.",
+          href: "/admin/zawody",
+          cta: "Zawody",
+          attention: false,
+        },
     {
       id: "fees",
       kicker: "Opłaty",
-      title: "Składki członkowskie",
-      description: "Rozliczenia, import listy i przypomnienia.",
+      title: reported > 0 ? reportedFeeTitle(reported) : "Składki członkowskie",
+      description:
+        reported > 0
+          ? "Rodzice zgłosili przelew albo BLIK."
+          : "Rozliczenia na sali i lista miesiąca.",
       href: "/admin/skladki",
-      cta: "Rozlicz",
-      attention: false,
+      cta: reported > 0 ? "Potwierdź" : "Rozlicz",
+      attention: reported > 0,
     },
     {
       id: "people",

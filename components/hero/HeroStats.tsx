@@ -3,6 +3,8 @@
 import { motion } from "framer-motion";
 import { Calendar, Medal, Trophy, Users } from "lucide-react";
 
+import { CLUB_FOUNDED_YEAR, clubYearsSinceFounding } from "@/lib/club-age";
+
 const stats = [
   {
     value: "1500+",
@@ -15,12 +17,12 @@ const stats = [
     icon: Users,
   },
   {
-    value: "2020",
+    value: String(CLUB_FOUNDED_YEAR),
     title: "Rok założenia",
     icon: Calendar,
   },
   {
-    value: "6",
+    value: String(clubYearsSinceFounding(new Date().getFullYear())),
     title: "Lat rozwoju",
     icon: Medal,
   },
@@ -39,7 +41,8 @@ export default function HeroStats() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.85 + index * 0.1, duration: 0.5 }}
             whileHover={{ y: -4 }}
-            className="zks-card flex items-center gap-4 p-5 transition-transform"
+            className="zks-card flex items-center gap-4 transition-transform"
+            style={{ padding: "1.25rem" }}
           >
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-zks-gold-mid/30 bg-zks-gold/10 shadow-gold-glow-sm">
               <Icon className="h-6 w-6 text-zks-gold-bright" />

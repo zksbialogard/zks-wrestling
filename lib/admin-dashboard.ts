@@ -9,8 +9,13 @@ import {
 import type { Event } from "./events";
 import { getEvents } from "./events-server";
 import { getAppVisitStats } from "./app-visit-stats";
+import {
+  hasPendingParentPaymentReport,
+  membershipDefaultPeriodMonth,
+} from "./membership-fee-types";
+import { listUnpaidMembershipFees } from "./membership-fees-db";
 import { listAllRegistrations } from "./registrations-db";
-import { normalizeRegistrationStatus } from "./registration-types";
+import { isOnStartList } from "./registration-types";
 import type { DailyVisitEntry } from "./daily-visits-utils";
 
 const firebaseConfig = {
@@ -47,6 +52,7 @@ export type AdminDashboardStats = {
   dailyVisitHistory: DailyVisitEntry[];
   upcomingEventCount: number;
   pendingRegistrationCount: number;
+  reportedFeeCount: number;
   upcomingEvents: AdminDashboardEvent[];
 };
 
@@ -69,11 +75,8 @@ function buildEventSummaries(events: Event[], registrations: Awaited<ReturnType<
 
   return upcoming.map((event) => {
     const eventRegistrations = registrations.filter((item) => item.event_id === event.id);
-    const pendingCount = eventRegistrations.filter(
-      (item) => normalizeRegistrationStatus(item.status) === "pending"
-    ).length;
-    const athleteCount = eventRegistrations.filter(
-      (item) => normalizeRegistrationStatus(item.status) === "approved"
+    const athleteCount = eventRegistrations.filter((item) =>
+      isOnStartList(item.status)
     ).length;
 
     return {
@@ -83,7 +86,7 @@ function buildEventSummaries(events: Event[], registrations: Awaited<ReturnType<
       dateLabel: formatEventDate(event.event_date),
       registrationStatus: getEventRegistrationStatus(event),
       athleteCount,
-      pendingCount,
+      pendingCount: 0,
     };
   });
 }
@@ -92,13 +95,14 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const db = getDb();
   const today = startOfToday();
 
-  const [childrenSnapshot, usersSnapshot, events, registrations, visitStats] =
+  const [childrenSnapshot, usersSnapshot, events, registrations, visitStats, unpaidFees] =
     await Promise.all([
       getDocs(collection(db, "children")),
       getDocs(collection(db, "users")),
       getEvents(),
       listAllRegistrations(),
       getAppVisitStats(),
+      listUnpaidMembershipFees(),
     ]);
 
   let parentCount = 0;
@@ -122,9 +126,11 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     return eventDate >= today && getEventRegistrationStatus(event) !== "finished";
   }).length;
 
-  const pendingRegistrationCount = registrations.filter(
-    (item) => normalizeRegistrationStatus(item.status) === "pending"
+  const periodMonth = membershipDefaultPeriodMonth();
+  const reportedFeeCount = unpaidFees.filter(
+    (fee) => fee.period_month === periodMonth && hasPendingParentPaymentReport(fee)
   ).length;
+  const pendingRegistrationCount = 0;
 
   return {
     athleteCount: childrenSnapshot.size,
@@ -134,6 +140,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     dailyVisitHistory,
     upcomingEventCount,
     pendingRegistrationCount,
+    reportedFeeCount,
     upcomingEvents: buildEventSummaries(events, registrations),
   };
 }

@@ -19,6 +19,42 @@ type ContactSectionProps = {
 export default function ContactSection({ variant = "page" }: ContactSectionProps) {
   const isPage = variant === "page";
 
+  if (!isPage) {
+    return (
+      <section className="relative w-full overflow-hidden py-16 sm:py-20">
+        <div className="absolute inset-0 z-0 bg-gradient-to-b from-zks-black via-zks-black-soft to-zks-black" />
+        <div
+          className="relative z-10 mx-auto w-full max-w-3xl text-center"
+          style={{ paddingInline: "1.5rem" }}
+        >
+          <p className="zks-label">{contactIntro.label}</p>
+          <h2 className="mt-4 font-[family-name:var(--font-heading)] text-3xl font-bold uppercase text-white sm:text-4xl">
+            {clubContact.name}
+          </h2>
+          <p className="mt-4 text-base text-zks-text sm:text-lg">
+            {clubContact.street}, {clubContact.city}
+          </p>
+          <a
+            href={clubContact.phoneHref}
+            className="mt-2 inline-block text-base text-zks-gold-bright sm:text-lg"
+          >
+            {clubContact.phone}
+          </a>
+          <div className="mt-8">
+            <Link
+              href="/kontakt"
+              className="zks-btn-primary inline-flex items-center gap-2 text-sm"
+              style={{ padding: "0.9rem 1.75rem" }}
+            >
+              Napisz do nas
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section
       className={`relative w-full overflow-hidden ${
@@ -115,8 +151,7 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
           </div>
         </div>
 
-        {isPage ? (
-          <div className="mt-12 grid gap-8 lg:mt-16 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
+        <div className="mt-12 grid gap-8 lg:mt-16 lg:grid-cols-[1fr_1.1fr] lg:gap-10">
             <motion.div
               initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
@@ -153,28 +188,6 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
               <ContactForm />
             </motion.div>
           </div>
-        ) : (
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="mt-10 flex flex-col items-center gap-4 sm:flex-row sm:justify-center"
-          >
-            <a
-              href={clubContact.phoneHref}
-              className="zks-btn-primary inline-flex items-center gap-2 px-8 py-3.5 text-sm"
-            >
-              Zadzwoń: {clubContact.phone}
-            </a>
-            <Link
-              href="/kontakt"
-              className="zks-btn-outline inline-flex items-center gap-2 px-8 py-3.5 text-sm"
-            >
-              Pełny kontakt
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </motion.div>
-        )}
       </div>
     </section>
   );

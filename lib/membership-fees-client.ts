@@ -223,6 +223,22 @@ export async function confirmAdminMembershipFeeReport(id: string) {
   return result.fee as MembershipFeeItem;
 }
 
+export async function confirmAdminMembershipFeeReports(ids: string[]) {
+  const headers = await getAuthHeader();
+  const response = await fetch("/api/admin/membership-fees/bulk", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ ids, action: "confirm-reports" }),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się potwierdzić wpłat.");
+  }
+
+  return result as { updatedCount: number };
+}
+
 export async function dismissAdminMembershipFeeReport(id: string) {
   const headers = await getAuthHeader();
   const response = await fetch(`/api/admin/membership-fees/${id}`, {

@@ -2,12 +2,10 @@ import type { LucideIcon } from "lucide-react";
 import { isLimitedStaffRole } from "./user-roles";
 import {
   CalendarDays,
-  ClipboardList,
   Dumbbell,
   Film,
   Images,
   LayoutDashboard,
-  Medal,
   Newspaper,
   Trophy,
   UserRound,
@@ -123,20 +121,8 @@ export const ADMIN_PLAN_LINKS: AdminSectionLink[] = [
   {
     href: "/admin/zawody",
     title: "Zawody",
-    description: "Terminarz startów i zapisy.",
+    description: "Lista dzieci i miejsca są przy konkretnych zawodach.",
     icon: Trophy,
-  },
-  {
-    href: "/admin/zgloszenia",
-    title: "Zgłoszenia",
-    description: "Dzieci zapisane na zawody.",
-    icon: ClipboardList,
-  },
-  {
-    href: "/admin/wyniki-zawodow",
-    title: "Wyniki",
-    description: "Miejsca i rezultaty dopisane do startów.",
-    icon: Medal,
   },
 ];
 

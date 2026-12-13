@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 
@@ -11,11 +12,12 @@ import MobileMenu from "./MobileMenu";
 import PobierzNavLink from "./PobierzNavLink";
 import { downloadLink } from "./navLinks";
 import { useAuth } from "@/components/auth/AuthProvider";
+import { canAccessPanel } from "@/lib/user-roles";
 
 export default function Navbar() {
   const router = useRouter();
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { logout, user, profile, panelHref } = useAuth();
   const [scrolled, setScrolled] = useState(false);
 
   const hideOnPanel =
@@ -60,8 +62,16 @@ export default function Navbar() {
           <PobierzNavLink
             href={downloadLink.href}
             label={downloadLink.label}
-            className="zks-btn-primary hidden min-h-[44px] items-center px-4 py-2 text-xs lg:inline-flex"
+            className="zks-btn-primary inline-flex min-h-[44px] items-center px-3 py-2 text-xs lg:px-4"
           />
+          {user && profile && canAccessPanel(profile.rola) ? (
+            <Link
+              href={panelHref}
+              className="zks-btn-outline inline-flex min-h-[44px] items-center px-3 py-2 text-xs lg:hidden"
+            >
+              Panel
+            </Link>
+          ) : null}
           <UserMenu onLogout={handleLogout} />
           <MobileMenu onLogout={handleLogout} />
         </div>

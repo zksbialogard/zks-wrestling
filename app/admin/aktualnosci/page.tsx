@@ -276,15 +276,15 @@ export default function AdminAktualnosciPage() {
         </div>
       )}
 
-      <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/admin/galeria" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+      <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-zks-text-muted">
+        <Link href="/admin/galeria" className="hover:text-zks-gold-bright">
           Osobne zdjęcia
         </Link>
-        <Link href="/admin/wideo" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+        <Link href="/admin/wideo" className="hover:text-zks-gold-bright">
           Archiwum filmów
         </Link>
         {isAdminRole(profile?.rola) ? (
-          <Link href="/admin/szablony" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+          <Link href="/admin/szablony" className="hover:text-zks-gold-bright">
             Szablony automatyczne
           </Link>
         ) : null}

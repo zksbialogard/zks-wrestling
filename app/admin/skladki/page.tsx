@@ -32,6 +32,7 @@ import { loadAdminClubRoster } from "@/lib/admin-roster-client";
 import {
   bulkUpdateAdminMembershipFees,
   confirmAdminMembershipFeeReport,
+  confirmAdminMembershipFeeReports,
   dismissAdminMembershipFeeReport,
   fetchAdminMembershipFees,
   generateAdminMembershipFees,
@@ -96,6 +97,7 @@ export default function AdminSkladkiPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bulkUpdating, setBulkUpdating] = useState<"cash" | "transfer" | "unpaid" | null>(null);
+  const [confirmingReports, setConfirmingReports] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
   const [participantsRefreshKey, setParticipantsRefreshKey] = useState(0);
   const [showTools, setShowTools] = useState(false);
@@ -240,6 +242,32 @@ export default function AdminSkladkiPage() {
       toast.error(error instanceof Error ? error.message : "Nie udało się wysłać przypomnień.");
     } finally {
       setReminding(false);
+    }
+  };
+
+  const reportedFees = useMemo(
+    () => fees.filter((fee) => hasPendingParentPaymentReport(fee)),
+    [fees]
+  );
+
+  const confirmReported = async () => {
+    if (!reportedFees.length) {
+      return;
+    }
+
+    setConfirmingReports(true);
+    try {
+      const result = await confirmAdminMembershipFeeReports(reportedFees.map((fee) => fee.id));
+      toast.success(
+        result.updatedCount === 1
+          ? "Potwierdzono 1 wpłatę."
+          : `Potwierdzono ${result.updatedCount} wpłat.`
+      );
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się potwierdzić wpłat.");
+    } finally {
+      setConfirmingReports(false);
     }
   };
 
@@ -480,11 +508,26 @@ export default function AdminSkladkiPage() {
           </div>
         ) : null}
 
-        {summary.pendingVerification > 0 ? (
-          <div className="zks-card zks-card-pad mt-4 border-amber-500/30 bg-amber-500/5 text-sm text-amber-100">
-            {summary.pendingVerification}{" "}
-            {summary.pendingVerification === 1 ? "starsze zgłoszenie czeka" : "starsze zgłoszenia czekają"}{" "}
-            na ręczne potwierdzenie. Nowe płatności z aplikacji zapisują się na liście same.
+        {reportedFees.length > 0 ? (
+          <div className="zks-card zks-card-pad mt-4 flex flex-col gap-3 border-amber-500/30 bg-amber-500/5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-amber-100">
+              {reportedFees.length === 1
+                ? "1 wpłata czeka na potwierdzenie."
+                : reportedFees.length % 10 >= 2 &&
+                    reportedFees.length % 10 <= 4 &&
+                    (reportedFees.length % 100 < 12 || reportedFees.length % 100 > 14)
+                  ? `${reportedFees.length} wpłaty czekają na potwierdzenie.`
+                  : `${reportedFees.length} wpłat czeka na potwierdzenie.`}
+            </p>
+            <button
+              type="button"
+              disabled={confirmingReports}
+              onClick={() => void confirmReported()}
+              className="zks-btn-primary inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs disabled:opacity-60"
+            >
+              {confirmingReports ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+              Potwierdź zgłoszone
+            </button>
           </div>
         ) : null}
 

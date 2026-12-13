@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { CalendarPlus } from "lucide-react";
 
 import AddEventModal from "./AddEventModal";
@@ -27,8 +28,16 @@ export default function EventHeader({
           <p className="mt-3 text-lg text-zinc-400">
             {moderatorMode
               ? "Dodawaj, edytuj i usuwaj zawody klubowe."
-              : "Zarządzaj zawodami, zapisami oraz komunikacją z rodzicami."}
+              : "Otwórz zawody, żeby zobaczyć listę dzieci i wpisać miejsca."}
           </p>
+          {!moderatorMode ? (
+            <Link
+              href="/admin/wyniki-zawodow"
+              className="mt-3 inline-block text-sm text-zks-text-muted hover:text-zks-gold-bright"
+            >
+              Archiwum wyników
+            </Link>
+          ) : null}
         </div>
 
         <div className="flex flex-col gap-3 sm:items-end">

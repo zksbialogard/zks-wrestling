@@ -61,8 +61,8 @@ export async function submitRegistration(input: {
   });
 
   const childName = `${child.imie} ${child.nazwisko}`.trim();
-  const title = "Zgłoszenie zapisane";
-  const body = `${childName} — ${event.title}. Oczekuje na akceptację klubu.`;
+  const title = "Zapis na zawody";
+  const body = `${childName} jest na liście: ${event.title}.`;
 
   await createNotificationRecordsBulk([
     {
@@ -70,7 +70,7 @@ export async function submitRegistration(input: {
       type: "registration",
       title,
       body,
-      link: "/panel-rodzica/moje-zgloszenia",
+      link: "/panel-rodzica/plan",
       channels: ["in_app", "push"],
     },
   ]);
@@ -78,7 +78,7 @@ export async function submitRegistration(input: {
   await sendWebPushToUsers([input.parentUid], {
     title,
     body,
-    url: "/panel-rodzica/moje-zgloszenia",
+    url: "/panel-rodzica/plan",
   });
 
   return registration;

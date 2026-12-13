@@ -1,7 +1,7 @@
 import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 
-import { normalizeRegistrationStatus } from "./registration-types";
+import { isOnStartList } from "./registration-types";
 import type { RegistrationRecord } from "./registration-types";
 
 type StartListRow = {
@@ -42,7 +42,7 @@ export function buildStartListRows(
   >[]
 ): StartListRow[] {
   return registrations
-    .filter((item) => normalizeRegistrationStatus(item.status) === "approved")
+    .filter((item) => isOnStartList(item.status))
     .map((item) => ({
       "Imię i Nazwisko": `${item.child_name} ${item.child_surname}`.trim(),
       "Data urodzenia": formatBirthDate(item.child_birth_year),
@@ -61,7 +61,7 @@ export function exportStartListToExcel(
   const rows = buildStartListRows(registrations);
 
   if (!rows.length) {
-    return { ok: false as const, reason: "Brak zaakceptowanych zawodników na liście startowej." };
+    return { ok: false as const, reason: "Brak zawodników na liście startowej." };
   }
 
   const worksheet = XLSX.utils.json_to_sheet(rows);

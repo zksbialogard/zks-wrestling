@@ -28,6 +28,10 @@ export type RegistrationInsert = {
   parent_phone?: string | null;
 };
 
+export function isOnStartList(status: string) {
+  return normalizeRegistrationStatus(status) !== "rejected";
+}
+
 export function normalizeRegistrationStatus(status: string): RegistrationStatus {
   if (status === "approved" || status === "accepted") {
     return "approved";
@@ -43,13 +47,9 @@ export function normalizeRegistrationStatus(status: string): RegistrationStatus 
 export function registrationStatusLabel(status: string) {
   const normalized = normalizeRegistrationStatus(status);
 
-  if (normalized === "approved") {
-    return "Zaakceptowane";
-  }
-
   if (normalized === "rejected") {
-    return "Odrzucone";
+    return "Skreślone";
   }
 
-  return "Oczekujące";
+  return "Na liście";
 }

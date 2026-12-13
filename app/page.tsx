@@ -3,7 +3,11 @@ import News from "@/components/home/News";
 import Contact from "@/components/home/Contact";
 import Footer from "@/components/home/Footer";
 import OrganizationJsonLd from "@/components/seo/OrganizationJsonLd";
+import { dateKeyInWarsaw } from "@/lib/date-utils";
+import { formatEventDate } from "@/lib/event-utils";
+import { getEvents } from "@/lib/events-server";
 import { getNews } from "@/lib/news";
+import { pickNextPublicEvent } from "@/lib/next-public-event";
 import { createPageMetadata } from "@/lib/site-config";
 
 export const metadata = createPageMetadata({
@@ -17,16 +21,25 @@ export const dynamic = "force-dynamic";
 
 async function getAktualnosci() {
   const news = await getNews({ fresh: true });
-  return news.slice(0, 6);
+  return news.slice(0, 3);
 }
 
 export default async function Home() {
-  const aktualnosci = await getAktualnosci();
+  const [aktualnosci, events] = await Promise.all([getAktualnosci(), getEvents()]);
+  const next = pickNextPublicEvent(events, dateKeyInWarsaw());
+  const nextEvent = next
+    ? {
+        id: String(next.id),
+        title: next.title,
+        location: next.location,
+        dateLabel: formatEventDate(next.event_date),
+      }
+    : null;
 
   return (
     <main className="min-h-screen w-full bg-black text-white">
       <OrganizationJsonLd />
-      <Hero />
+      <Hero nextEvent={nextEvent} />
 
       <News aktualnosci={aktualnosci} />
 

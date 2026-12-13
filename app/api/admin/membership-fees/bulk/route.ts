@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 
-import { bulkUpdateMembershipFeesAdmin } from "@/lib/membership-fees-service";
+import {
+  bulkUpdateMembershipFeesAdmin,
+  confirmParentReportedMembershipFee,
+} from "@/lib/membership-fees-service";
 import { isMembershipPaymentMethod } from "@/lib/membership-payment-config";
 import { getAdminFromRequest } from "@/lib/verify-admin";
 
@@ -21,6 +24,20 @@ export async function POST(request: Request) {
 
     if (!Array.isArray(body.ids) || body.ids.some((id) => typeof id !== "string")) {
       return NextResponse.json({ error: "Podaj listę składek." }, { status: 400 });
+    }
+
+    if (body.action === "confirm-reports") {
+      let updatedCount = 0;
+
+      for (const id of body.ids) {
+        await confirmParentReportedMembershipFee(id, admin.localId);
+        updatedCount += 1;
+      }
+
+      revalidatePath("/admin/skladki");
+      revalidatePath("/panel-rodzica/skladki");
+
+      return NextResponse.json({ ok: true, updatedCount });
     }
 
     if (body.action !== "paid" && body.action !== "unpaid") {

@@ -3,27 +3,36 @@ import { test } from "node:test";
 
 import { buildAdminHomeRows } from "./admin-home";
 
-test("oczekujące zgłoszenia są pierwsze i wymagają reakcji", () => {
-  const [registrations] = buildAdminHomeRows({
-    pendingRegistrationCount: 2,
+test("pulpit prowadzi do listy najbliższych zawodów", () => {
+  const [event] = buildAdminHomeRows({
+    nextEvent: {
+      id: "start-1",
+      title: "Puchar Miasta",
+      dateLabel: "4 kwietnia 2026",
+      onListCount: 3,
+    },
+    reportedFeeCount: 0,
     athleteCount: 40,
     parentCount: 30,
   });
 
-  assert.equal(registrations?.title, "2 zgłoszenia czekają");
-  assert.equal(registrations?.attention, true);
-  assert.equal(registrations?.href, "/admin/zgloszenia");
+  assert.equal(event?.title, "Puchar Miasta");
+  assert.equal(event?.description, "4 kwietnia 2026 · 3 dzieci na liście");
+  assert.equal(event?.href, "/admin/zawody/start-1");
+  assert.equal(event?.cta, "Lista");
 });
 
-test("pusty pulpit nie udaje zaległych składek", () => {
+test("zgłoszone wpłaty wymagają potwierdzenia", () => {
   const rows = buildAdminHomeRows({
-    pendingRegistrationCount: 0,
+    nextEvent: null,
+    reportedFeeCount: 2,
     athleteCount: 0,
     parentCount: 0,
   });
 
-  assert.equal(rows[0]?.attention, false);
+  assert.equal(rows[0]?.title, "Brak najbliższych zawodów");
+  assert.equal(rows[1]?.title, "2 wpłaty czekają na potwierdzenie");
+  assert.equal(rows[1]?.attention, true);
   assert.equal(rows[1]?.href, "/admin/skladki");
   assert.equal(rows[1]?.title.includes("150"), false);
-  assert.equal(rows[2]?.title, "0 zawodników, 0 rodziców");
 });

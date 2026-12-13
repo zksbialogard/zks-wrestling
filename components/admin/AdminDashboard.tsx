@@ -35,8 +35,17 @@ export default function AdminDashboard() {
     void load();
   }, []);
 
+  const nextEvent = stats?.upcomingEvents[0];
   const rows = buildAdminHomeRows({
-    pendingRegistrationCount: stats?.pendingRegistrationCount ?? 0,
+    nextEvent: nextEvent
+      ? {
+          id: nextEvent.id,
+          title: nextEvent.title,
+          dateLabel: nextEvent.dateLabel,
+          onListCount: nextEvent.athleteCount,
+        }
+      : null,
+    reportedFeeCount: stats?.reportedFeeCount ?? 0,
     athleteCount: stats?.athleteCount ?? 0,
     parentCount: stats?.parentCount ?? 0,
   });
@@ -45,7 +54,7 @@ export default function AdminDashboard() {
     <PanelPage>
       <AdminPageHeader
         title="Pulpit"
-        description="Zgłoszenia, składki i ludzie. Reszta jest w planie i w wiadomości do klubu."
+        description="Najbliższe zawody, składki do potwierdzenia i ludzie."
       />
 
       {loading ? (

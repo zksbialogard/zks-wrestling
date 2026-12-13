@@ -81,7 +81,7 @@ export async function countRegistrationsByEvent(eventIds: string[]) {
   const supabase = createSupabaseAdmin();
   const { data, error } = await supabase
     .from("registrations")
-    .select("event_id")
+    .select("event_id, status")
     .in("event_id", eventIds);
 
   if (error) {
@@ -92,6 +92,10 @@ export async function countRegistrationsByEvent(eventIds: string[]) {
   const counts: Record<string, number> = {};
 
   for (const row of data || []) {
+    if (row.status === "rejected") {
+      continue;
+    }
+
     counts[row.event_id] = (counts[row.event_id] || 0) + 1;
   }
 
@@ -151,7 +155,7 @@ export async function createRegistration(input: RegistrationInsert) {
     return await supabaseRestInsert("registrations", {
       ...input,
       parent_phone: input.parent_phone || null,
-      status: "pending",
+      status: "approved",
       updated_at: new Date().toISOString(),
     });
   } catch (error) {

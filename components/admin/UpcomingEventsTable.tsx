@@ -66,8 +66,7 @@ export default function UpcomingEventsTable({ events, loading = false }: Props) 
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Users className="h-4 w-4 text-zks-gold-mid" />
-                    {event.athleteCount} zatwierdzonych
-                    {event.pendingCount > 0 ? ` · ${event.pendingCount} oczekuje` : ""}
+                    {event.athleteCount} na liście
                   </span>
                 </div>
               </div>

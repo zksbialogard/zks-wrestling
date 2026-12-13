@@ -15,7 +15,7 @@ export default function AdminPlanPage() {
       description={
         limited
           ? "Zawody klubu. Składki i lista ludzi zostają u administratora."
-          : "Treningi, zawody, zgłoszenia i wyniki."
+          : "Treningi i zawody. Lista dzieci oraz miejsca są przy starcie."
       }
       items={limited ? ADMIN_PLAN_LINKS_LIMITED : ADMIN_PLAN_LINKS}
     />

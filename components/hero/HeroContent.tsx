@@ -1,10 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 
 import HeroButtons from "./HeroButtons";
 
-export default function HeroContent() {
+export type HomeNextEvent = {
+  id: string;
+  title: string;
+  location: string;
+  dateLabel: string;
+};
+
+export default function HeroContent({ nextEvent }: { nextEvent: HomeNextEvent | null }) {
   return (
     <div className="mx-auto w-full max-w-xl text-center lg:mx-0 lg:max-w-none lg:text-left">
       <motion.p
@@ -47,19 +55,35 @@ export default function HeroContent() {
         <span className="text-zks-gold-mid">Ciężka Praca</span>
       </motion.p>
 
+      <div className="flex flex-col gap-6">
       <motion.p
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.5 }}
-        className="mt-6 max-w-xl text-base leading-relaxed text-zks-text sm:text-lg lg:mx-0 mx-auto"
+        className="max-w-xl text-base leading-relaxed text-zks-text sm:text-lg lg:mx-0 mx-auto"
       >
-        Klub zapaśniczy z tradycjami. Szkolimy dzieci, młodzież i seniorów.
-        Tworzymy zawodników gotowych do walki nie tylko na macie, ale również
-        w codziennym życiu.
+        Szkolimy dzieci, młodzież i seniorów — na macie i w codziennym życiu.
       </motion.p>
 
-      <div className="mt-10">
-        <HeroButtons />
+      <HeroButtons />
+
+      {nextEvent ? (
+        <Link
+          href={`/zawody/${nextEvent.id}`}
+          className="mx-auto block max-w-xl rounded-2xl border border-zks-gold-mid/30 bg-zks-charcoal/60 text-left transition hover:border-zks-gold-bright/50 lg:mx-0"
+          style={{ padding: "1rem 1.25rem" }}
+        >
+          <p className="font-[family-name:var(--font-heading)] text-[10px] font-bold uppercase tracking-[0.2em] text-zks-gold-mid">
+            Najbliższe zawody
+          </p>
+          <p className="mt-2 font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">
+            {nextEvent.title}
+          </p>
+          <p className="mt-1 text-sm text-zks-text-muted">
+            {nextEvent.dateLabel} · {nextEvent.location}
+          </p>
+        </Link>
+      ) : null}
       </div>
     </div>
   );

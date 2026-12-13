@@ -10,7 +10,7 @@ import {
   saveAdminEventResults,
   type ResultDraft,
 } from "@/lib/competition-results-client";
-import { normalizeRegistrationStatus } from "@/lib/registration-types";
+import { isOnStartList } from "@/lib/registration-types";
 import type { RegistrationItem } from "@/lib/registrations-client";
 
 type Props = {
@@ -36,7 +36,7 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
   const approved = useMemo(
     () =>
       registrations.filter(
-        (item) => normalizeRegistrationStatus(item.status) === "approved"
+        (item) => isOnStartList(item.status)
       ),
     [registrations]
   );
