@@ -1,5 +1,5 @@
 import type { Event } from "./events";
-import { formatEventDate } from "./event-utils";
+import { formatEventDate, isEventStillListed } from "./event-utils";
 import { dateKeyInWarsaw } from "./date-utils";
 
 export const EVENT_UPCOMING_REMINDER_DAYS = 14;
@@ -15,7 +15,7 @@ function eventDateKey(eventDate: string): string {
 }
 
 export function isUpcomingEvent(event: Event, todayKey = dateKeyInWarsaw()): boolean {
-  return eventDateKey(event.event_date) >= todayKey;
+  return isEventStillListed(event, todayKey);
 }
 
 export function daysUntilEvent(event: Event, todayKey = dateKeyInWarsaw()): number {

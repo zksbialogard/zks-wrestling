@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { isEventStillListed } from "@/lib/event-utils";
 import { fetchEvents, type Event } from "@/lib/events";
 import { fetchRegistrationCounts } from "@/lib/registrations-client";
 
@@ -19,7 +20,10 @@ export default function AdminEventsPage({
   moderatorMode = false,
 }: AdminEventsPageProps) {
   const [events, setEvents] = useState(initialEvents);
+  const [showFinished, setShowFinished] = useState(false);
   const [registrationCounts, setRegistrationCounts] = useState<Record<string, number>>({});
+  const visibleEvents = showFinished ? events : events.filter((event) => isEventStillListed(event));
+  const finishedCount = events.length - events.filter((event) => isEventStillListed(event)).length;
 
   useEffect(() => {
     async function loadCounts() {
@@ -68,8 +72,17 @@ export default function AdminEventsPage({
     <div className="space-y-8">
       <EventHeader onCreated={handleCreated} moderatorMode={moderatorMode} />
       <EventFilters />
+      {finishedCount > 0 ? (
+        <button
+          type="button"
+          onClick={() => setShowFinished((value) => !value)}
+          className="text-sm text-zks-gold-bright"
+        >
+          {showFinished ? "Ukryj zakończone" : `Zakończone (${finishedCount})`}
+        </button>
+      ) : null}
       <EventsTable
-        events={events}
+        events={visibleEvents}
         registrationCounts={registrationCounts}
         onDeleted={handleDeleted}
         onUpdated={handleUpdated}

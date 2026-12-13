@@ -9,7 +9,7 @@ import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layo
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
 import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
 import { fetchEvents } from "@/lib/events";
-import { formatEventDateRange } from "@/lib/event-utils";
+import { formatEventDateRange, isEventStillListed } from "@/lib/event-utils";
 import {
   formatSessionForUi,
   getNextTrainingSession,
@@ -37,14 +37,10 @@ export default function AthleteDashboardGrid() {
     async function loadDashboard() {
       try {
         setLoading(true);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
         const events = await fetchEvents();
-        const upcoming = events.filter((event) => {
-          const eventDate = new Date(event.event_date);
-          eventDate.setHours(0, 0, 0, 0);
-          return eventDate >= today;
-        });
+        const upcoming = events
+          .filter((event) => isEventStillListed(event))
+          .sort((a, b) => a.event_date.localeCompare(b.event_date));
         const next = upcoming[0];
 
         if (cancelled) return;

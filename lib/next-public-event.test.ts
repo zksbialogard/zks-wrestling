@@ -17,3 +17,13 @@ test("najbliższe zawody to pierwszy termin od dziś", () => {
 test("brak przyszłych zawodów nie tworzy linijki", () => {
   assert.equal(pickNextPublicEvent(events, "2026-12-01"), null);
 });
+
+test("zawody trwają do ostatniego dnia, a po nim znikają", () => {
+  const running = [
+    { id: "weekend", event_date: "2026-12-12", end_date: "2026-12-14" },
+    { id: "done", event_date: "2026-12-01", end_date: "2026-12-02" },
+  ];
+
+  assert.equal(pickNextPublicEvent(running, "2026-12-13")?.id, "weekend");
+  assert.equal(pickNextPublicEvent(running, "2026-12-15"), null);
+});

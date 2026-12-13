@@ -6,19 +6,11 @@ import { useEffect, useState } from "react";
 import { PanelLoadingState, PanelPage, PanelPageHeader, PanelSection } from "@/components/layout/PanelLayout";
 import { fetchMyCompetitionResults } from "@/lib/competition-results-client";
 import { formatAthletePlaces, type AthletePlace } from "@/lib/event-card";
-import { formatEventDateRange, getEventRegistrationStatus } from "@/lib/event-utils";
+import { formatEventDateRange, getEventRegistrationStatus, isEventStillListed } from "@/lib/event-utils";
 import { fetchEvents, type Event } from "@/lib/events";
 import { fetchMyRegistrations, type RegistrationItem } from "@/lib/registrations-client";
 
 import ParentTrainings from "./ParentTrainings";
-
-function isUpcoming(event: Event) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const eventDate = new Date(event.event_date);
-  eventDate.setHours(0, 0, 0, 0);
-  return eventDate >= today;
-}
 
 export default function ParentPlan() {
   const [events, setEvents] = useState<Event[]>([]);
@@ -59,7 +51,11 @@ export default function ParentPlan() {
         }
 
         if (!cancelled) {
-          setEvents(eventList.filter(isUpcoming));
+          setEvents(
+            eventList
+              .filter((event) => isEventStillListed(event))
+              .sort((a, b) => a.event_date.localeCompare(b.event_date))
+          );
           setRegistrations(registrationList);
           setResults(
             [...grouped.entries()]

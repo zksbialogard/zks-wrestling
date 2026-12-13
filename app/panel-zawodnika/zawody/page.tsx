@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays, Loader2, MapPin } from "lucide-react";
 
+import { isEventStillListed } from "@/lib/event-utils";
 import { fetchEvents } from "@/lib/events";
 
 export default function AthleteEventsPage() {
@@ -17,16 +18,7 @@ export default function AthleteEventsPage() {
       try {
         setLoading(true);
         const data = await fetchEvents();
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
-
-        setEvents(
-          data.filter((event) => {
-            const eventDate = new Date(event.event_date);
-            eventDate.setHours(0, 0, 0, 0);
-            return eventDate >= today;
-          })
-        );
+        setEvents(data.filter((event) => isEventStillListed(event)));
       } catch {
         setEvents([]);
       } finally {

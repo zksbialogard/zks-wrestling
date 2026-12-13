@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Bell, CalendarDays, Dumbbell, Loader2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { isEventStillListed } from "@/lib/event-utils";
 import { fetchEvents } from "@/lib/events";
 import { fetchNotifications } from "@/lib/notifications-client";
 import {
@@ -27,8 +28,6 @@ export default function AthleteDashboard() {
     async function load() {
       try {
         setLoading(true);
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
 
         const [notifications, events] = await Promise.all([
           fetchNotifications(),
@@ -37,7 +36,7 @@ export default function AthleteDashboard() {
 
         setUnreadCount(notifications.unreadCount);
         setUpcomingEvents(
-          events.filter((event) => new Date(event.event_date) >= today).length
+          events.filter((event) => isEventStillListed(event)).length
         );
 
         if (groupId) {

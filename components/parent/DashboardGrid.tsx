@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchEvents } from "@/lib/events";
-import { formatEventDateRange } from "@/lib/event-utils";
+import { formatEventDateRange, isEventStillListed } from "@/lib/event-utils";
 import { loadChildrenForParent } from "@/lib/children-client";
 import { db } from "@/lib/firebase";
 import { fetchMyMembershipFees } from "@/lib/membership-fees-client";
@@ -67,9 +67,6 @@ export default function DashboardGrid() {
     try {
       setLoading(true);
 
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
       const childrenSnapshot = await loadChildrenForParent(db, parentUid);
 
       const children: ParentChild[] = childrenSnapshot.map((item) => ({
@@ -105,11 +102,9 @@ export default function DashboardGrid() {
         return acc;
       }, {});
 
-      const upcoming = events.filter((event) => {
-        const eventDate = new Date(event.event_date);
-        eventDate.setHours(0, 0, 0, 0);
-        return eventDate >= today;
-      });
+      const upcoming = events
+        .filter((event) => isEventStillListed(event))
+        .sort((a, b) => a.event_date.localeCompare(b.event_date));
 
       const unpaidMembershipFees = membershipFees.filter(
         (fee) =>

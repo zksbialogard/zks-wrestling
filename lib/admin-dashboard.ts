@@ -4,6 +4,7 @@ import { collection, getDocs, getFirestore } from "firebase/firestore";
 import {
   formatEventDate,
   getEventRegistrationStatus,
+  isEventStillListed,
   type EventRegistrationStatus,
 } from "./event-utils";
 import type { Event } from "./events";
@@ -56,21 +57,10 @@ export type AdminDashboardStats = {
   upcomingEvents: AdminDashboardEvent[];
 };
 
-function startOfToday() {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return today;
-}
-
 function buildEventSummaries(events: Event[], registrations: Awaited<ReturnType<typeof listAllRegistrations>>) {
-  const today = startOfToday();
-
   const upcoming = events
-    .filter((event) => {
-      const eventDate = new Date(event.event_date);
-      eventDate.setHours(0, 0, 0, 0);
-      return eventDate >= today && getEventRegistrationStatus(event) !== "finished";
-    })
+    .filter((event) => isEventStillListed(event))
+    .sort((a, b) => a.event_date.localeCompare(b.event_date))
     .slice(0, 5);
 
   return upcoming.map((event) => {
@@ -93,7 +83,6 @@ function buildEventSummaries(events: Event[], registrations: Awaited<ReturnType<
 
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const db = getDb();
-  const today = startOfToday();
 
   const [childrenSnapshot, usersSnapshot, events, registrations, visitStats, unpaidFees] =
     await Promise.all([
@@ -120,11 +109,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
 
   const { dailyVisitsToday, dailyVisitHistory } = visitStats;
 
-  const upcomingEventCount = events.filter((event) => {
-    const eventDate = new Date(event.event_date);
-    eventDate.setHours(0, 0, 0, 0);
-    return eventDate >= today && getEventRegistrationStatus(event) !== "finished";
-  }).length;
+  const upcomingEventCount = events.filter((event) => isEventStillListed(event)).length;
 
   const periodMonth = membershipDefaultPeriodMonth();
   const reportedFeeCount = unpaidFees.filter(

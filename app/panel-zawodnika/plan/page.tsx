@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { PanelLoadingState, PanelPage, PanelPageHeader, PanelSection } from "@/components/layout/PanelLayout";
 import TrainingWeekSchedule from "@/components/training/TrainingWeekSchedule";
-import { formatEventDateRange } from "@/lib/event-utils";
+import { formatEventDateRange, isEventStillListed } from "@/lib/event-utils";
 import { fetchEvents, type Event } from "@/lib/events";
 import { fetchTrainingExceptions } from "@/lib/training-exceptions-client";
 import type { TrainingException } from "@/lib/training-exceptions-db";
@@ -26,15 +26,11 @@ export default function AthletePlanPage() {
     async function loadEvents() {
       try {
         const data = await fetchEvents();
-        const today = new Date();
-        today.setHours(0, 0, 0, 0);
         if (!cancelled) {
           setEvents(
-            data.filter((event) => {
-              const eventDate = new Date(event.event_date);
-              eventDate.setHours(0, 0, 0, 0);
-              return eventDate >= today;
-            })
+            data
+              .filter((event) => isEventStillListed(event))
+              .sort((a, b) => a.event_date.localeCompare(b.event_date))
           );
         }
       } catch {

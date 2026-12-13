@@ -1,3 +1,4 @@
+import { dateKeyInWarsaw } from "./date-utils";
 import type { Event } from "./events";
 
 export type EventRegistrationStatus = "open" | "closed" | "finished";
@@ -7,27 +8,34 @@ function calendarDateFromKey(value: string): Date {
   return new Date(year, month - 1, day);
 }
 
-function startOfToday(): Date {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+export function eventLastDayKey(event: { event_date: string; end_date?: string | null }) {
+  const start = event.event_date.slice(0, 10);
+  const end = event.end_date?.slice(0, 10) || "";
+  return end >= start ? end : start;
 }
 
-export function getEventRegistrationStatus(event: Event): EventRegistrationStatus {
-  const today = startOfToday();
-  const eventDate = calendarDateFromKey(event.event_date);
+export function isEventStillListed(
+  event: { event_date: string; end_date?: string | null },
+  todayKey = dateKeyInWarsaw()
+) {
+  return eventLastDayKey(event) >= todayKey;
+}
+
+export function getEventRegistrationStatus(
+  event: Event,
+  todayKey = dateKeyInWarsaw()
+): EventRegistrationStatus {
+  const lastDay = eventLastDayKey(event);
 
   if (!isEventRegistrationEnabled(event)) {
-    return eventDate < today ? "finished" : "closed";
+    return lastDay < todayKey ? "finished" : "closed";
   }
 
-  const deadline = calendarDateFromKey(event.registration_deadline);
-  deadline.setHours(23, 59, 59, 999);
-
-  if (eventDate < today) {
+  if (lastDay < todayKey) {
     return "finished";
   }
 
-  if (deadline < today) {
+  if (event.registration_deadline.slice(0, 10) < todayKey) {
     return "closed";
   }
 
