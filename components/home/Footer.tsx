@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const footerLinks = [
-  { href: "/klub/o-klubie", label: "O klubie" },
+  { href: "/klub/o-klubie", label: "O nas" },
   { href: "/aktualnosci", label: "Aktualności" },
   { href: "/pobierz", label: "Pobierz aplikację" },
 ];

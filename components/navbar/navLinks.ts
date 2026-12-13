@@ -7,6 +7,7 @@ export const publicLinks: NavLink[] = [
   { label: "Start", href: "/" },
   { label: "Terminarz", href: "/kalendarz-imprez" },
   { label: "Wyniki", href: "/zawody/wyniki-zawodow" },
+  { label: "O nas", href: "/klub/o-klubie" },
   { label: "Kontakt", href: "/kontakt" },
 ];
 

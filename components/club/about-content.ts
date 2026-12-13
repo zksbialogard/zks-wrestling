@@ -3,7 +3,7 @@ import { Award, Dumbbell, Heart } from "lucide-react";
 export const clubDiscipline = "Zapasy w stylu wolnym";
 
 export const aboutIntro = {
-  label: "O klubie",
+  label: "O nas",
   title: "Tradycja",
   titleAccent: "i rozwój",
   lead:

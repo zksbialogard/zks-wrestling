@@ -3,7 +3,7 @@ import Footer from "@/components/home/Footer";
 import { createPageMetadata } from "@/lib/site-config";
 
 export const metadata = createPageMetadata({
-  title: "O klubie",
+  title: "O nas",
   description:
     "Poznaj ZKS Białogard — historia klubu, treningi zapaśnicze dla dzieci i młodzieży, misja i wartości.",
   path: "/klub/o-klubie",
