@@ -97,7 +97,7 @@ export async function sendWebPushToUsers(
   webpush.setVapidDetails(config.subject, config.publicKey, config.privateKey);
 
   const subscriptions = await listPushSubscriptionsForUsers(userUids);
-  const defaultUrl = payload.url || "/panel-rodzica/klub";
+  const defaultUrl = payload.url || "/powiadomienia";
 
   let sent = 0;
   let failed = 0;

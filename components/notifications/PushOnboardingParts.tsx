@@ -14,7 +14,7 @@ import type { PushOnboardingStatus } from "@/lib/push-onboarding-state";
 import { isIosDevice, isStandalonePwa } from "@/lib/push-client";
 
 type Props = {
-  role: "rodzic" | "zawodnik";
+  role: "rodzic" | "zawodnik" | "klub";
 };
 
 const PARENT_BENEFITS = [

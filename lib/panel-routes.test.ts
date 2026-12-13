@@ -27,6 +27,14 @@ test("moderator i trener wchodzą do planu, nie do składek ani panelu rodzica",
   }
 });
 
+test("powiadomienia są dostępne dla każdej roli z panelem", () => {
+  for (const role of ["rodzic", "zawodnik", "trener", "moderator", "admin"] as const) {
+    assert.equal(isPanelPathAllowedForRole("/powiadomienia", role), true);
+  }
+
+  assert.equal(isPanelPathAllowedForRole("/powiadomienia", "gosc"), false);
+});
+
 test("admin widzi cały panel", () => {
   assert.equal(getPanelHref("admin"), "/admin");
   assert.equal(canAccessAdminPath("/admin/skladki", "admin"), true);

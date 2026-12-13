@@ -85,7 +85,8 @@ export function isProtectedPanelPath(pathname: string): boolean {
     pathname.startsWith("/moderator") ||
     pathname.startsWith("/panel-rodzica") ||
     pathname.startsWith("/panel-zawodnika") ||
-    pathname.startsWith("/moje-dzieci")
+    pathname.startsWith("/moje-dzieci") ||
+    pathname.startsWith("/powiadomienia")
   );
 }
 
@@ -108,6 +109,10 @@ export function isPanelPathAllowedForRole(pathname: string, rola?: string): bool
 
   if (pathname.startsWith("/panel-rodzica") || pathname.startsWith("/moje-dzieci")) {
     return hasParentPanelAccess(rola);
+  }
+
+  if (pathname.startsWith("/powiadomienia")) {
+    return canAccessPanel(rola);
   }
 
   return true;

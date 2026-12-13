@@ -22,6 +22,7 @@ import {
   upsertParentUsers,
   type ParentUser,
 } from "./parent-users-db";
+import { receivesClubNotifications } from "./club-notifications";
 import { clubAlertHref } from "./notification-links";
 import { sendWebPushToUsers } from "./web-push-service";
 
@@ -150,7 +151,7 @@ async function loadClubMembersFromFirestoreSdk(): Promise<ParentUser[]> {
       const uid = (data.uid as string) || item.id;
       const rola = data.rola as string | undefined;
 
-      if ((rola !== "rodzic" && rola !== "zawodnik") || !uid) {
+      if (!receivesClubNotifications(rola) || !uid) {
         continue;
       }
 
@@ -330,7 +331,7 @@ export async function notifyClubMembers(input: {
 
     if (!members.length) {
       result.errors.push(
-        "Nie znaleziono członków klubu (rodzic / zawodnik). Sprawdź Admin → Użytkownicy."
+        "Nie znaleziono członków klubu. Sprawdź Admin → Użytkownicy."
       );
       return result;
     }

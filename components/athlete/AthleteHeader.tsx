@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ClubLogo from "@/components/ui/ClubLogo";
-import AthleteNotificationBadgeLink from "./AthleteNotificationBadgeLink";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function AthleteHeader() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function AthleteHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <AthleteNotificationBadgeLink />
+          <NotificationBell />
 
           <Link
             href="/panel-zawodnika/profil"

@@ -1,7 +1,9 @@
 "use client";
 
-import { Bell, Home, LogOut } from "lucide-react";
+import { Home, LogOut } from "lucide-react";
 import Link from "next/link";
+
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 type TopbarProps = {
   onLogout: () => void;
@@ -29,13 +31,7 @@ export default function Topbar({ onLogout }: TopbarProps) {
           <span className="hidden text-xs sm:inline">Strona klubu</span>
         </Link>
 
-        <button
-          type="button"
-          className="relative hidden rounded-xl border border-zks-gold-mid/20 p-2.5 transition hover:border-zks-gold-mid/40 lg:inline-flex"
-        >
-          <Bell className="h-5 w-5 text-zks-gold-bright" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
-        </button>
+        <NotificationBell />
 
         <button
           type="button"

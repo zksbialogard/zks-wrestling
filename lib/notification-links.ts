@@ -3,5 +3,9 @@ export function clubAlertHref(rola?: string) {
     return "/panel-zawodnika/klub";
   }
 
-  return "/panel-rodzica/klub";
+  if (rola === "rodzic") {
+    return "/panel-rodzica/klub";
+  }
+
+  return "/powiadomienia";
 }

@@ -6,28 +6,38 @@ import { Bell } from "lucide-react";
 
 import { fetchNotifications } from "@/lib/notifications-client";
 
-export default function AthleteNotificationBadgeLink() {
+const POLL_MS = 20000;
+
+export default function NotificationBell() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
-    loadUnread();
+    let cancelled = false;
 
-    const interval = window.setInterval(loadUnread, 60000);
-    return () => window.clearInterval(interval);
-  }, []);
-
-  async function loadUnread() {
-    try {
-      const result = await fetchNotifications();
-      setUnreadCount(result.unreadCount);
-    } catch {
-      setUnreadCount(0);
+    async function loadUnread() {
+      try {
+        const result = await fetchNotifications();
+        if (!cancelled) {
+          setUnreadCount(result.unreadCount);
+        }
+      } catch {
+        if (!cancelled) {
+          setUnreadCount(0);
+        }
+      }
     }
-  }
+
+    void loadUnread();
+    const interval = window.setInterval(loadUnread, POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+    };
+  }, []);
 
   return (
     <Link
-      href="/panel-zawodnika/klub"
+      href="/powiadomienia"
       aria-label={
         unreadCount > 0
           ? `Powiadomienia, ${unreadCount} nieprzeczytanych`

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ClubLogo from "@/components/ui/ClubLogo";
-import NotificationBadgeLink from "./NotificationBadgeLink";
+import NotificationBell from "@/components/notifications/NotificationBell";
 
 export default function ParentHeader() {
   const router = useRouter();
@@ -31,7 +31,7 @@ export default function ParentHeader() {
         </div>
 
         <div className="flex items-center gap-2">
-          <NotificationBadgeLink />
+          <NotificationBell />
 
           <Link
             href="/panel-rodzica/profil"

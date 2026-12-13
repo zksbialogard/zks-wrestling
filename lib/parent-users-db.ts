@@ -1,3 +1,4 @@
+import { CLUB_NOTIFICATION_ROLES } from "./club-notifications";
 import { createSupabaseAdmin } from "./supabase";
 
 export type ParentUser = {
@@ -72,7 +73,7 @@ export async function listClubMembersFromDb(): Promise<ParentUser[]> {
   const { data, error } = await supabase
     .from("parent_users")
     .select("uid, email, telefon, imie, rola")
-    .in("rola", ["rodzic", "zawodnik", "moderator"]);
+    .in("rola", [...CLUB_NOTIFICATION_ROLES]);
 
   if (error) {
     console.error("listClubMembersFromDb:", error);

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AdminBottomNav from "@/components/admin/AdminBottomNav";
 import Sidebar from "@/components/admin/Sidebar";
 import Topbar from "@/components/admin/Topbar";
+import PushPrompt from "@/components/parent/PushPrompt";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function AdminShell({
@@ -27,7 +28,10 @@ export default function AdminShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onLogout={handleLogout} />
         <main className="panel-admin-main">
-          <div className="panel-page mx-auto w-full max-w-7xl">{children}</div>
+          <div className="panel-page mx-auto flex w-full max-w-7xl flex-col gap-4">
+            <PushPrompt role="klub" />
+            {children}
+          </div>
         </main>
       </div>
 

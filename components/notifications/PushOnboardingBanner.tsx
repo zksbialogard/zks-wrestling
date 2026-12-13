@@ -21,9 +21,21 @@ import {
 } from "@/lib/push-onboarding-state";
 
 type Props = {
-  role?: "rodzic" | "zawodnik";
+  role?: "rodzic" | "zawodnik" | "klub";
   compact?: boolean;
 };
+
+function notificationSettingsHref(role: "rodzic" | "zawodnik" | "klub") {
+  if (role === "zawodnik") {
+    return "/panel-zawodnika/profil";
+  }
+
+  if (role === "klub") {
+    return "/powiadomienia";
+  }
+
+  return "/panel-rodzica/profil";
+}
 
 export default function PushOnboardingBanner({ role = "rodzic", compact = false }: Props) {
   const { user, ready, loadingProfile } = useAuth();
@@ -111,7 +123,7 @@ export default function PushOnboardingBanner({ role = "rodzic", compact = false 
   if (compact) {
     return (
       <Link
-        href={role === "rodzic" ? "/panel-rodzica/profil" : "/panel-zawodnika/profil"}
+        href={notificationSettingsHref(role)}
         className="zks-card block border-amber-500/30 bg-amber-500/5 p-4 transition hover:border-amber-500/50"
       >
         <div className="flex items-start justify-between gap-3">
@@ -181,7 +193,7 @@ export default function PushOnboardingBanner({ role = "rodzic", compact = false 
         )}
 
         <Link
-          href={role === "rodzic" ? "/panel-rodzica/profil" : "/panel-zawodnika/profil"}
+          href={notificationSettingsHref(role)}
           className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-xs sm:text-sm"
         >
           Ustawienia powiadomień

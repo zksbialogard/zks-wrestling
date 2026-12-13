@@ -7,8 +7,10 @@ test("alert zawodnika otwiera klub, nie osobną skrzynkę", () => {
   assert.equal(clubAlertHref("zawodnik"), "/panel-zawodnika/klub");
 });
 
-test("alert rodzica i trenera otwiera klub rodzica", () => {
+test("alert rodzica otwiera klub, a kadra wspólną listę", () => {
   assert.equal(clubAlertHref("rodzic"), "/panel-rodzica/klub");
-  assert.equal(clubAlertHref("trener"), "/panel-rodzica/klub");
-  assert.equal(clubAlertHref(), "/panel-rodzica/klub");
+  assert.equal(clubAlertHref("trener"), "/powiadomienia");
+  assert.equal(clubAlertHref("admin"), "/powiadomienia");
+  assert.equal(clubAlertHref("moderator"), "/powiadomienia");
+  assert.equal(clubAlertHref(), "/powiadomienia");
 });

@@ -115,7 +115,7 @@ export function pushOnboardingHeadline(status: PushOnboardingStatus): string {
 
 export function pushOnboardingDescription(
   status: PushOnboardingStatus,
-  role: "rodzic" | "zawodnik"
+  role: "rodzic" | "zawodnik" | "klub"
 ): string {
   switch (status) {
     case "ready":
@@ -126,8 +126,8 @@ export function pushOnboardingDescription(
       return "Push na iPhone działa tylko z ikony aplikacji na pulpicie — nie z zakładki Safari.";
     case "needs_permission":
       return role === "rodzic"
-        ? "Jedno kliknięcie — i nie przegapisz treningów, zawodów ani decyzji klubu o zgłoszeniach."
-        : "Jedno kliknięcie — i nie przegapisz treningów, zawodów ani komunikatów od klubu.";
+        ? "Jedno kliknięcie. Telefon zagra przy treningu, zawodach i decyzji klubu, także gdy aplikacja jest zamknięta."
+        : "Jedno kliknięcie. Telefon zagra przy nowym komunikacie, także gdy aplikacja jest zamknięta.";
     case "denied":
       return "Wcześniej odrzuciłeś zgodę. Odblokuj powiadomienia w ustawieniach przeglądarki, potem wróć tutaj.";
     case "needs_sync":

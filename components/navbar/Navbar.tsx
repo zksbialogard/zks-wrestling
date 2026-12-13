@@ -12,6 +12,7 @@ import MobileMenu from "./MobileMenu";
 import PobierzNavLink from "./PobierzNavLink";
 import { downloadLink } from "./navLinks";
 import { useAuth } from "@/components/auth/AuthProvider";
+import NotificationBell from "@/components/notifications/NotificationBell";
 import { canAccessPanel } from "@/lib/user-roles";
 
 export default function Navbar() {
@@ -72,6 +73,7 @@ export default function Navbar() {
               Panel
             </Link>
           ) : null}
+          {user && profile && canAccessPanel(profile.rola) ? <NotificationBell /> : null}
           <UserMenu onLogout={handleLogout} />
           <MobileMenu onLogout={handleLogout} />
         </div>
