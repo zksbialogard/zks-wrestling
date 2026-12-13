@@ -24,37 +24,76 @@ export function joinAthleteName(firstName: string, lastName: string): string {
 const COMMON_FIRST_NAMES = new Set([
   "alan",
   "aleksander",
+  "andrzej",
   "artur",
   "borys",
+  "fabian",
   "filip",
   "hubert",
   "igor",
+  "jan",
   "jeremi",
+  "jeremiasz",
+  "kacper",
+  "kajetan",
+  "kiryl",
   "ksawery",
+  "kyryl",
+  "layla",
   "lena",
+  "leon",
+  "lila",
   "maja",
+  "maksymilian",
   "marcin",
   "marcel",
   "mateusz",
   "michał",
   "michal",
+  "mikołaj",
+  "mikolaj",
   "milena",
   "nadia",
   "natalia",
+  "natan",
   "nikodem",
   "olek",
   "olivia",
   "oliwia",
+  "olwier",
+  "piotr",
   "robert",
+  "stanisław",
+  "stanislaw",
   "szymon",
   "tymon",
+  "tymoteusz",
   "wiktor",
+  "wiktoria",
   "wiwiana",
+  "zosia",
 ]);
 
 const CANONICAL_ATHLETE_NAMES: Record<string, string> = {
   "klus mateusz": "Mateusz Klus",
 };
+
+function nominativeGivenName(token: string) {
+  const lower = token.toLowerCase();
+  if (COMMON_FIRST_NAMES.has(lower)) {
+    return token;
+  }
+
+  const stem = lower.endsWith("y") || lower.endsWith("i") || lower.endsWith("ę") || lower.endsWith("ą")
+    ? `${lower.slice(0, -1)}a`
+    : "";
+
+  if (!stem || !COMMON_FIRST_NAMES.has(stem)) {
+    return token;
+  }
+
+  return stem.charAt(0).toUpperCase() + stem.slice(1);
+}
 
 function normalizeAthleteNameOrder(fullName: string) {
   const trimmed = fullName.trim().replace(/\s+/g, " ");
@@ -69,7 +108,9 @@ function normalizeAthleteNameOrder(fullName: string) {
     return trimmed;
   }
 
-  const [first, second] = parts;
+  const [rawFirst, rawSecond] = parts;
+  const first = nominativeGivenName(rawFirst);
+  const second = nominativeGivenName(rawSecond);
   const firstLower = first.toLowerCase();
   const secondLower = second.toLowerCase();
 

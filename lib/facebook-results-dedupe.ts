@@ -1,8 +1,8 @@
 import {
+  absorbSeedShadows,
   buildFacebookEventGroupKey,
   extractEventSignature,
   isResultsNewsTitle,
-  isSameCompetitionEvent,
   preferCanonicalEventTitle,
   preferCanonicalFacebookPostId,
 } from "./facebook-event-utils";
@@ -89,13 +89,14 @@ function mergeEventGroups(events: FacebookEventResults[]): FacebookEventResults[
     existing.news_post_id = existing.news_post_id || event.news_post_id || null;
   }
 
-  return Array.from(grouped.values())
+  return absorbSeedShadows(Array.from(grouped.values()))
     .map((group) => ({
       ...group,
       results: dedupeResultsInEvent(group.results),
     }))
     .sort((left, right) => (right.event_date || "").localeCompare(left.event_date || ""));
 }
+
 
 function dedupeResultsInEvent(results: ResultRow[]) {
   const unique = new Map<string, ResultRow>();
@@ -105,7 +106,11 @@ function dedupeResultsInEvent(results: ResultRow[]) {
       continue;
     }
 
-    const key = athleteResultKey(row);
+    const key = [
+      normalizeAthleteNameKey(row.athlete_name),
+      row.place ?? "",
+      normalizeStyle(row.style),
+    ].join("::");
     const existing = unique.get(key);
     if (!existing) {
       unique.set(key, {

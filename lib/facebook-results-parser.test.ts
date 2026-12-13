@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isSameCompetitionEvent } from "./facebook-event-utils";
+import { absorbSeedShadows, isSameCompetitionEvent } from "./facebook-event-utils";
+import type { FacebookEventResults } from "./facebook-results-types";
 import { parsePostsFromHtml } from "./facebook-public-feed";
 import {
   extractClubPlace,
+  extractEventTitle,
+  extractLocation,
   extractYearFromPost,
   parseResultsFromMessage,
   postPublishedDate,
@@ -41,6 +44,46 @@ V-ce Mistrzem Polski zostaje Napora Hubert i zdobywa medal.
   assert.equal(results.filter((item) => item.athlete_name === "Hubert Napora").length, 1);
 });
 
+test("krótki wpis z archiwum nie dubluje pełnej listy z Facebooka", () => {
+  const result = {
+    id: "1",
+    location: "",
+    athlete_name: "Alan Marchocki",
+    weight_class: "",
+    style: "",
+    year: 2026,
+    published: true,
+    place: 5,
+  };
+  const events: FacebookEventResults[] = [
+    {
+      facebook_post_id: "seed-eurocup",
+      event_title: "Międzynarodowy Turniej EuroCup w Świeciu",
+      event_date: "2026-10-10",
+      location: "Świeciu",
+      results: [{ ...result, facebook_post_id: "seed-eurocup", event_title: "Międzynarodowy Turniej EuroCup w Świeciu", event_date: "2026-10-10" }],
+    },
+    {
+      facebook_post_id: "1631728505407208",
+      event_title: "Międzynarodowy Turniej EuroCup w Świeciu",
+      event_date: "2026-10-11",
+      location: "Świeciu",
+      results: [
+        { ...result, id: "2", facebook_post_id: "1631728505407208", event_title: "Międzynarodowy Turniej EuroCup w Świeciu", event_date: "2026-10-11" },
+        { ...result, id: "3", athlete_name: "Wiwiana Wyżlic", place: 1, facebook_post_id: "1631728505407208", event_title: "Międzynarodowy Turniej EuroCup w Świeciu", event_date: "2026-10-11" },
+      ],
+    },
+  ];
+
+  const merged = absorbSeedShadows(events);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0]?.facebook_post_id, "1631728505407208");
+  assert.equal(
+    merged[0]?.results.some((item) => item.athlete_name === "Wiwiana Wyżlic"),
+    true
+  );
+});
+
 test("zawody z różnych dni zostają osobno", () => {
   assert.equal(
     isSameCompetitionEvent("Turniej w Osielsku", "2026-12-01", "Turniej w Wałbrzychu", "2026-12-08"),
@@ -70,6 +113,45 @@ test("miejsce drużynowe czyta rzymską liczbę obok emotikony", () => {
     2
   );
   assert.equal(extractClubPlace("Drużynowo zajmujemy I miejsce aequo z organizatorem."), 1);
+});
+
+test("aktualny wpis dostaje krótką nazwę zawodów i miasto", () => {
+  const message = `W dniach 4-6.12.2026 braliśmy udział w jednym z najmocniej obsadzonych turniejów Zapaśniczych w Europie Heros Lady Open w Wałbrzychu. Udział w Turnieju wzięło bowiem aż 25 Państw.
+
+Wracamy z brązowym medalem w kategorii wagowej 73kg , który zdobywa Gil Lena`;
+
+  assert.equal(extractEventTitle(message), "Heros Lady Open");
+  assert.equal(extractLocation(message), "Wałbrzychu");
+});
+
+test("medal z emotikoną w zdaniu trafia na listę", () => {
+  const wiwiana = parseResultsFromMessage(
+    "Wyżlic Wiwiana zdobywa 🥉 medal w kategorii wagowej do 58kg"
+  );
+  assert.equal(wiwiana[0]?.athlete_name, "Wiwiana Wyżlic");
+  assert.equal(wiwiana[0]?.place, 3);
+  assert.equal(wiwiana[0]?.weight_class, "58");
+
+  const via = parseResultsFromMessage(
+    "udało się nam wywalczyć 🥉 medal w kategorii wagowej do 58kg za sprawą Wyżlic Wiwiany"
+  );
+  assert.equal(via[0]?.athlete_name, "Wiwiana Wyżlic");
+  assert.equal(via[0]?.place, 3);
+
+  const klus = parseResultsFromMessage(
+    "Klus Mateusz wywalczył 🥉🥉 medal w kategorii wagowej do 80 kg"
+  );
+  assert.equal(klus[0]?.athlete_name, "Mateusz Klus");
+  assert.equal(klus[0]?.place, 3);
+  assert.equal(klus[0]?.weight_class, "80");
+});
+
+test("tytuł turnieju bierze krótką linię, nie opis weekendu", () => {
+  const message = `Kolejny sportowy weekend z zapasami za nami . Tym razem braliśmy udział w bardzo mocnym Międzynarodowym Turnieju w Osielsku. W
+XI Ogólnopolski Turniej Dzieci i Młodzików udział wzięli zawodnicy z Niemiec`;
+
+  assert.equal(extractEventTitle(message), "XI Ogólnopolski Turniej Dzieci i Młodzików");
+  assert.equal(extractLocation(message), "Osielsku");
 });
 
 test("tekst wpisu łączy się z numerem posta po zdjęciu", () => {

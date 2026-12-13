@@ -1,3 +1,5 @@
+import type { FacebookEventResults } from "./facebook-results-types";
+
 export function normalizeFacebookEventTitle(title: string) {
   return title
     .toLowerCase()
@@ -126,6 +128,39 @@ export function datesWithinRange(
 
   const diffDays = Math.abs(leftTime - rightTime) / (1000 * 60 * 60 * 24);
   return diffDays <= maxDays;
+}
+
+export function absorbSeedShadows(events: FacebookEventResults[]) {
+  const absorbed: FacebookEventResults[] = [];
+
+  for (const event of events) {
+    const signature = extractEventSignature(event.event_title);
+    const hostIndex = absorbed.findIndex((item) => {
+      if (extractEventSignature(item.event_title) !== signature) return false;
+      if (!datesWithinRange(item.event_date, event.event_date, 1)) return false;
+      const eventIsSeed = event.facebook_post_id.startsWith("seed-");
+      const hostIsSeed = item.facebook_post_id.startsWith("seed-");
+      return eventIsSeed !== hostIsSeed;
+    });
+
+    if (hostIndex < 0) {
+      absorbed.push({ ...event, results: [...event.results] });
+      continue;
+    }
+
+    const host = absorbed[hostIndex];
+    const live = host.facebook_post_id.startsWith("seed-") ? event : host;
+    const shadow = live === event ? host : event;
+    const combined: FacebookEventResults = {
+      ...live,
+      results: [...live.results, ...shadow.results],
+      event_title: preferCanonicalEventTitle([live.event_title, shadow.event_title]),
+      location: live.location || shadow.location,
+    };
+    absorbed[hostIndex] = combined;
+  }
+
+  return absorbed;
 }
 
 export function isSameCompetitionEvent(

@@ -76,6 +76,18 @@ export async function upsertFacebookResults(rows: FacebookResultInput[]) {
 
     let existingId = exactMatch?.id;
 
+    if (!existingId) {
+      const { data: samePost } = await supabase
+        .from("facebook_competition_results")
+        .select("id")
+        .eq("facebook_post_id", payload.facebook_post_id)
+        .eq("athlete_name", payload.athlete_name)
+        .eq("place", payload.place)
+        .limit(1);
+
+      existingId = samePost?.[0]?.id;
+    }
+
     if (!existingId && payload.event_date) {
       const { data: yearRows } = await supabase
         .from("facebook_competition_results")

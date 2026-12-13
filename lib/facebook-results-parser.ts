@@ -139,34 +139,108 @@ export function extractEventDate(message: string, fallbackIso: string) {
   return fallbackIso.slice(0, 10);
 }
 
+const TITLE_NOISE =
+  /(?<![\p{L}])(braliśmy|wracamy|dziękujemy|dziekujemy|wspierają|udział|za nami|wieści|wiadomo|rozpoczynamy|trzymajcie|już za|juz za|sezon jesien)(?![\p{L}])/iu;
+
+const NOT_A_PLACE =
+  /^(zapaśnicz|europ|turniej|zagranicz|polsk|finał|final|grup|styl|kategor|mistrz|puchar|olimpiad|zawod|skład|kadr|sezon|weekend|kraj|jedn|mocn|dalec|rodzin|międzynar|miedzynar|ogólnopol|ogolnopol|wojewódz|wojewodz)/i;
+
 export function extractEventTitle(message: string) {
+  const candidates: string[] = [];
   const lines = message
     .split(/\n+/)
     .map((line) => line.trim())
     .filter(Boolean);
 
-  const titleLine =
-    lines.find((line) =>
-      /(mistrzostw|olimpiad|turniej|memoriał|memorial|gala|zawod|puchar)/i.test(line)
-    ) || lines[0];
-
-  if (!titleLine) {
-    return "Zawody";
+  for (const line of lines) {
+    const cleaned = cleanEventTitle(line);
+    if (!cleaned || cleaned.length > 110 || TITLE_NOISE.test(cleaned)) continue;
+    if (/mistrzostw|olimpiad|turniej|memoriał|memorial|gala zapas|puchar|\bopen\b/i.test(cleaned)) {
+      candidates.push(cleaned);
+    }
   }
 
-  return titleLine
-    .replace(/[❗️🏆🥇🥈🥉]+/g, "")
+  const openName = extractOpenName(message);
+  if (openName) {
+    candidates.push(openName);
+  }
+
+  const phrase =
+    /((?:[IVXLC]{1,6}\s+)?(?:Międzywojewódzk\w+\s+|Międzynarodow\w+\s+|Ogólnopolsk\w+\s+|Wojewódzk\w+\s+|Otwart\w+\s+)?(?:Mistrzostw\w+|Turniej\w*|Puchar\w*|Memoriał\w*|Olimpiad\w+|Gala\s+Zapas\w*))(?:\s+[A-ZĄĆĘŁŃÓŚŹŻ0-9][\p{L}0-9.]*){0,10}/gu;
+
+  for (const match of message.matchAll(phrase)) {
+    const cleaned = cleanEventTitle(match[0]);
+    if (cleaned.length >= 8 && cleaned.length <= 110 && !TITLE_NOISE.test(cleaned)) {
+      candidates.push(cleaned);
+    }
+  }
+
+  const unique = [...new Set(candidates)];
+  if (!unique.length) {
+    return (cleanEventTitle(lines[0] || "") || "Zawody").slice(0, 90);
+  }
+
+  return unique.sort((left, right) => {
+    const score = scoreExtractedTitle(right) - scoreExtractedTitle(left);
+    if (score !== 0) return score;
+    if (left.includes(right) && left.length > right.length) return -1;
+    if (right.includes(left) && right.length > left.length) return 1;
+    return left.length - right.length;
+  })[0];
+}
+
+function extractOpenName(message: string) {
+  const index = message.search(/\bOpen\b/u);
+  if (index < 0) return "";
+
+  const before = message.slice(0, index).trim().split(/\s+/);
+  const words: string[] = [];
+
+  for (let cursor = before.length - 1; cursor >= 0 && words.length < 3; cursor -= 1) {
+    const word = before[cursor]?.replace(/[^\p{L}]/gu, "") || "";
+    if (!/^[A-ZĄĆĘŁŃÓŚŹŻ]/.test(word) || NOT_A_PLACE.test(word)) break;
+    words.unshift(word);
+  }
+
+  return words.length ? `${words.join(" ")} Open` : "";
+}
+
+function cleanEventTitle(value: string) {
+  return value
+    .replace(/[❗️🏆🥇🥈🥉🟢]+/g, " ")
+    .replace(/\s+(udział|braliśmy|wracamy|gdzie|który|wzięło|wzięli|wzięła)(?![\p{L}])[\s\S]*$/iu, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 180);
+    .trim();
+}
+
+function scoreExtractedTitle(title: string) {
+  let score = 0;
+  if (title.length <= 80) score += 4;
+  if (/^[IVXLC]+\s/.test(title)) score += 3;
+  if (/\bOpen\b/.test(title)) score += 5;
+  if (/mistrzostw|turniej|puchar|memoriał|olimpiad/i.test(title)) score += 2;
+  if (TITLE_NOISE.test(title)) score -= 8;
+  return score;
 }
 
 export function extractLocation(message: string) {
-  const locationMatch = message.match(
-    /\b(?:w|we)\s+([A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+(?:\s+[A-ZĄĆĘŁŃÓŚŹŻ][a-ząćęłńóśźż]+)?)\b/
-  );
+  const intro = message.split(/\n\s*\n/)[0] || message;
+  const pattern =
+    /(?<![\p{L}])(?:w|we)\s+(?:[a-ząćęłńóśźż]+\s+){0,2}([A-ZĄĆĘŁŃÓŚŹŻ][\p{L}]+)/gu;
+  const places: string[] = [];
 
-  return locationMatch?.[1] || "";
+  for (const match of intro.matchAll(pattern)) {
+    const city = match[1];
+    if (NOT_A_PLACE.test(city)) continue;
+    places.push(city);
+  }
+
+  if (places[0]) {
+    return places[0];
+  }
+
+  const dated = intro.match(/([A-ZĄĆĘŁŃÓŚŹŻ][\p{L}]+)\s+\d{1,2}[.–-]\d{1,2}\.\d{1,2}\./u);
+  return dated?.[1] || "";
 }
 
 export function extractClubPlace(message: string): number | null {
@@ -278,7 +352,7 @@ export function parseResultsFromMessage(message: string): ParsedFacebookResult[]
     },
     {
       regex: new RegExp(
-        `${NAME_PATTERN}[^\\n]{0,160}?zajmując\\s+([IVX]+|\\d+)\\.?\\s*miejsc`,
+        `${NAME_PATTERN}[^\\n]{0,180}?zajmując(?:\\s+[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+){0,3}\\s+([IVX]+|\\d+)\\.?\\s*miejsc`,
         "giu"
       ),
       placeFromMatch: (match) => parsePlaceToken(match[2]),
@@ -352,6 +426,7 @@ export function parseResultsFromMessage(message: string): ParsedFacebookResult[]
   }
 
   results.push(...parseEmojiMedalLines(message, seen));
+  results.push(...parseMedalEmojiProse(message, seen));
   results.push(...parseMedalListSections(text, seen));
   results.push(...parseInlinePlaceLines(text, seen));
 
@@ -431,6 +506,42 @@ function parseEmojiMedalLines(message: string, seen: Set<string>) {
     }
 
     rememberResult(results, seen, names[0], sectionPlace, line);
+  }
+
+  return results;
+}
+
+function emojiMedalPlace(token: string) {
+  if (token.includes("🥇")) return 1;
+  if (token.includes("🥈")) return 2;
+  if (token.includes("🥉")) return 3;
+  return 0;
+}
+
+function parseMedalEmojiProse(message: string, seen: Set<string>) {
+  const results: ParsedFacebookResult[] = [];
+  const patterns: Array<{ regex: RegExp; place: (match: RegExpMatchArray) => number; nameGroup: number }> = [
+    {
+      regex: new RegExp(`${NAME_PATTERN}\\s+zdobywa\\s+((?:🥇|🥈|🥉)+)[^\\n]{0,80}`, "giu"),
+      place: (match) => emojiMedalPlace(match[2] || ""),
+      nameGroup: 1,
+    },
+    {
+      regex: new RegExp(`${NAME_PATTERN}\\s+wywalczy(?:ł|ła)\\s+((?:🥇|🥈|🥉)+)[^\\n]{0,80}`, "giu"),
+      place: (match) => emojiMedalPlace(match[2] || ""),
+      nameGroup: 1,
+    },
+    {
+      regex: new RegExp(`((?:🥇|🥈|🥉)+)\\s*medal[\\s\\S]{0,140}?za sprawą\\s+${NAME_PATTERN}`, "giu"),
+      place: (match) => emojiMedalPlace(match[1] || ""),
+      nameGroup: 2,
+    },
+  ];
+
+  for (const { regex, place, nameGroup } of patterns) {
+    for (const match of message.matchAll(regex)) {
+      rememberResult(results, seen, match[nameGroup] || "", place(match), match[0]);
+    }
   }
 
   return results;
