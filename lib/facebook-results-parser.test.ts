@@ -139,6 +139,15 @@ test("aktualność bierze dzień, w którym zawody się odbyły", () => {
     "2026-11-29T18:00:00.000Z"
   );
   assert.equal(fallback.end, "2026-11-29");
+  assert.equal(fallback.explicit, false);
+
+  const titled = competitionScheduleFromMessage(
+    "Międzynarodowe Mistrzostwa Polski U20 w Karlinie 28.02-01.03.2026",
+    "2026-07-16T12:00:00.000Z"
+  );
+  assert.equal(titled.start, "2026-02-28");
+  assert.equal(titled.end, "2026-03-01");
+  assert.equal(titled.explicit, true);
 });
 
 test("data wyniku jest dniem publikacji posta", () => {

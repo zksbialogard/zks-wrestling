@@ -2,6 +2,7 @@ import { formatEventDate } from "./event-utils";
 import { facebookEventPath } from "./facebook-event-slug";
 import { buildFacebookEventGroupKey } from "./facebook-event-utils";
 import {
+  competitionScheduleFromMessage,
   newsCreatedAtFromDateKey,
   type CompetitionSchedule,
 } from "./facebook-results-parser";
@@ -30,7 +31,15 @@ function heldScheduleForEvent(
     event.facebook_post_id,
     ...event.results.map((result) => result.facebook_post_id),
   ];
-  const fromPost = postIds.map((id) => schedules?.get(id)).find(Boolean);
+  const fromPost = postIds.map((id) => schedules?.get(id)).find((item) => item?.explicit);
+  const fromTitle = competitionScheduleFromMessage(
+    event.event_title,
+    event.event_date || new Date().toISOString()
+  );
+
+  if (fromTitle.explicit) {
+    return fromTitle;
+  }
 
   if (fromPost) {
     return fromPost;
@@ -45,6 +54,7 @@ function heldScheduleForEvent(
     start: day,
     end: day,
     label: formatEventDate(day),
+    explicit: false,
   } satisfies CompetitionSchedule;
 }
 

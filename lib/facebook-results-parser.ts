@@ -144,6 +144,7 @@ export type CompetitionSchedule = {
   start: string;
   end: string;
   label: string;
+  explicit: boolean;
 };
 
 export function competitionScheduleFromMessage(
@@ -204,10 +205,10 @@ export function competitionScheduleFromMessage(
     return scheduleFromDates(day, day);
   }
 
-  return scheduleFromDates(fallback, fallback);
+  return scheduleFromDates(fallback, fallback, false);
 }
 
-function scheduleFromDates(start: string, end: string): CompetitionSchedule {
+function scheduleFromDates(start: string, end: string, explicit = true): CompetitionSchedule {
   const first = start <= end ? start : end;
   const last = start <= end ? end : start;
 
@@ -215,6 +216,7 @@ function scheduleFromDates(start: string, end: string): CompetitionSchedule {
     start: first,
     end: last,
     label: formatEventDateRange(first, last),
+    explicit,
   };
 }
 
