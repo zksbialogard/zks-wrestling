@@ -8,6 +8,8 @@ import Logo from "./Logo";
 import NavbarMenu from "./NavbarMenu";
 import UserMenu from "./UserMenu";
 import MobileMenu from "./MobileMenu";
+import PobierzNavLink from "./PobierzNavLink";
+import { downloadLink } from "./navLinks";
 import { useAuth } from "@/components/auth/AuthProvider";
 
 export default function Navbar() {
@@ -55,6 +57,11 @@ export default function Navbar() {
         <NavbarMenu />
 
         <div className="flex shrink-0 items-center gap-3 lg:ml-auto lg:gap-4 xl:gap-5">
+          <PobierzNavLink
+            href={downloadLink.href}
+            label={downloadLink.label}
+            className="zks-btn-primary hidden min-h-[44px] items-center px-4 py-2 text-xs lg:inline-flex"
+          />
           <UserMenu onLogout={handleLogout} />
           <MobileMenu onLogout={handleLogout} />
         </div>

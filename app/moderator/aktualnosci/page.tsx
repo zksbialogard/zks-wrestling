@@ -1,1 +1,5 @@
-export { default } from "@/app/admin/aktualnosci/page";
+import { redirect } from "next/navigation";
+
+export default function ModeratorNewsPage() {
+  redirect("/admin/wiadomosc");
+}

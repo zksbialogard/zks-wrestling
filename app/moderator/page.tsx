@@ -1,5 +1,5 @@
-import ModeratorDashboard from "@/components/moderator/ModeratorDashboard";
+import { redirect } from "next/navigation";
 
 export default function ModeratorPage() {
-  return <ModeratorDashboard />;
+  redirect("/admin/plan");
 }

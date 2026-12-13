@@ -4,15 +4,13 @@ export type NavLink = {
 };
 
 export const publicLinks: NavLink[] = [
-  { label: "Strona główna", href: "/" },
-  { label: "Klub", href: "/klub/o-klubie" },
-  { label: "Kalendarz imprez", href: "/kalendarz-imprez" },
-  { label: "Wyniki zawodów", href: "/zawody/wyniki-zawodow" },
-  { label: "Aktualności", href: "/aktualnosci" },
-  { label: "Wideo", href: "/wideo" },
-  { label: "Pobierz Aplikację", href: "/pobierz" },
+  { label: "Start", href: "/" },
+  { label: "Terminarz", href: "/kalendarz-imprez" },
+  { label: "Wyniki", href: "/zawody/wyniki-zawodow" },
   { label: "Kontakt", href: "/kontakt" },
 ];
+
+export const downloadLink: NavLink = { label: "Pobierz", href: "/pobierz" };
 
 export const parentLinks: NavLink[] = [
   { label: "Panel Rodzica", href: "/panel-rodzica" },

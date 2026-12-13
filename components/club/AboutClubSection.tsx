@@ -421,45 +421,17 @@ export default function AboutClubSection({ variant = "home" }: AboutClubSectionP
 
           ) : (
 
-            <>
+            <Link
 
-              <Link
+              href="/kontakt"
 
-                href="/galeria"
+              className="zks-btn-outline inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8"
 
-                className="zks-btn-outline inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8"
+            >
 
-              >
+              Kontakt
 
-                Galeria
-
-              </Link>
-
-              <Link
-
-                href="/wideo"
-
-                className="zks-btn-outline inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8"
-
-              >
-
-                Wideo
-
-              </Link>
-
-              <Link
-
-                href="/kontakt"
-
-                className="zks-btn-outline inline-flex items-center justify-center gap-2 px-7 py-3.5 text-sm sm:px-8"
-
-              >
-
-                Kontakt
-
-              </Link>
-
-            </>
+            </Link>
 
           )}
 

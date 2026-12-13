@@ -60,8 +60,18 @@ export function isModeratorRole(rola?: string): boolean {
   return rola === "moderator";
 }
 
+export function isLimitedStaffRole(rola?: string): boolean {
+  return rola === "moderator" || rola === "trener";
+}
+
+export function isClubStaffRole(
+  rola?: string
+): rola is "admin" | "moderator" | "trener" {
+  return rola === "admin" || isLimitedStaffRole(rola);
+}
+
 export function isStaffRole(rola?: string): boolean {
-  return rola === "admin" || rola === "moderator";
+  return isClubStaffRole(rola);
 }
 
 export function canModerateContent(rola?: string): boolean {

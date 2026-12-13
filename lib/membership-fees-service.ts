@@ -519,6 +519,95 @@ export async function updateMembershipFeeAdminStatus(
   return fee;
 }
 
+const MEMBERSHIP_FEE_BULK_LIMIT = 300;
+const MEMBERSHIP_FEE_BULK_CHUNK = 8;
+
+export type MembershipFeeBulkAction = "paid" | "unpaid";
+
+function isBulkTargetState(status: MembershipFeeStatus, action: MembershipFeeBulkAction) {
+  if (action === "paid") {
+    return status === "paid";
+  }
+
+  return status !== "paid";
+}
+
+export async function bulkUpdateMembershipFeesAdmin(
+  ids: string[],
+  action: MembershipFeeBulkAction,
+  recordedByUid: string,
+  options: {
+    paymentMethod?: MembershipPaymentMethod;
+  } = {}
+) {
+  const uniqueIds = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
+
+  if (!uniqueIds.length) {
+    throw new Error("Nie wybrano żadnej składki.");
+  }
+
+  if (uniqueIds.length > MEMBERSHIP_FEE_BULK_LIMIT) {
+    throw new Error(`Można zaktualizować najwyżej ${MEMBERSHIP_FEE_BULK_LIMIT} składek naraz.`);
+  }
+
+  const paymentMethod = options.paymentMethod || "cash";
+  const updated: MembershipFeeRecord[] = [];
+  const failures: { id: string; error: string }[] = [];
+  let skippedCount = 0;
+
+  for (let index = 0; index < uniqueIds.length; index += MEMBERSHIP_FEE_BULK_CHUNK) {
+    const chunk = uniqueIds.slice(index, index + MEMBERSHIP_FEE_BULK_CHUNK);
+
+    await Promise.all(
+      chunk.map(async (id) => {
+        try {
+          const existing = await getMembershipFeeById(id);
+
+          if (!existing) {
+            failures.push({ id, error: "Nie znaleziono składki." });
+            return;
+          }
+
+          if (isBulkTargetState(existing.status, action)) {
+            skippedCount += 1;
+            return;
+          }
+
+          const fee =
+            action === "paid"
+              ? await updateMembershipFeeAdminStatus(id, "paid", recordedByUid, {
+                  paymentMethod,
+                })
+              : await revertMembershipFeePayment(id, recordedByUid);
+
+          if (!fee) {
+            failures.push({ id, error: "Nie znaleziono składki." });
+            return;
+          }
+
+          updated.push(fee);
+        } catch (error) {
+          failures.push({
+            id,
+            error:
+              error instanceof Error ? error.message : "Nie udało się zaktualizować składki.",
+          });
+        }
+      })
+    );
+  }
+
+  return {
+    action,
+    paymentMethod: action === "paid" ? paymentMethod : null,
+    fees: updated,
+    updatedCount: updated.length,
+    skippedCount,
+    failedCount: failures.length,
+    failures,
+  };
+}
+
 type ReminderPlan = {
   key: string | ((fee: MembershipFeeRecord, daysLeft: number) => string);
   title: string;

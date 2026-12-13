@@ -1,5 +1,5 @@
-import NotificationsPanel from "@/components/notifications/NotificationsPanel";
+import { redirect } from "next/navigation";
 
 export default function ParentNotificationsPage() {
-  return <NotificationsPanel profileHref="/panel-rodzica/profil" />;
+  redirect("/panel-rodzica/klub");
 }

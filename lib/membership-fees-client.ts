@@ -154,6 +154,35 @@ export async function generateAdminMembershipFees(periodMonth?: string) {
   };
 }
 
+export async function bulkUpdateAdminMembershipFees(input: {
+  ids: string[];
+  action: "paid" | "unpaid";
+  paymentMethod?: "cash" | "transfer";
+}) {
+  const headers = await getAuthHeader();
+  const response = await fetch("/api/admin/membership-fees/bulk", {
+    method: "POST",
+    headers,
+    body: JSON.stringify(input),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się zaktualizować składek.");
+  }
+
+  return result as {
+    ok: true;
+    action: "paid" | "unpaid";
+    paymentMethod: "cash" | "transfer" | null;
+    fees: MembershipFeeItem[];
+    updatedCount: number;
+    skippedCount: number;
+    failedCount: number;
+    failures: { id: string; error: string }[];
+  };
+}
+
 export async function updateAdminMembershipFeeStatus(
   id: string,
   status: MembershipFeeStatus,

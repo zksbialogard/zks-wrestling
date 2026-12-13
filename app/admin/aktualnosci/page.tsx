@@ -4,9 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 
+import Link from "next/link";
+
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import NewsImagesPicker from "@/components/admin/NewsImagesPicker";
 import AuthField from "@/components/auth/AuthField";
+import { useAuth } from "@/components/auth/AuthProvider";
+import { clubPostResultMessage } from "@/lib/club-post";
 import {
   createNews,
   deleteNews,
@@ -15,12 +19,17 @@ import {
   type NewsItem,
   type NewsImage,
 } from "@/lib/news";
+import { saveVideoToFirestore } from "@/lib/video-admin";
+import { parseYoutubeVideoId, youtubePosterUrl } from "@/lib/video-utils";
+import { isAdminRole } from "@/lib/user-roles";
 
 export default function AdminAktualnosciPage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [notifyParents, setNotifyParents] = useState(true);
+  const [youtubeUrl, setYoutubeUrl] = useState("");
   const [images, setImages] = useState<NewsImage[]>([]);
+  const { profile } = useAuth();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -53,6 +62,7 @@ export default function AdminAktualnosciPage() {
     setTitle("");
     setContent("");
     setNotifyParents(true);
+    setYoutubeUrl("");
     setImages([]);
     setEditingId(null);
   };
@@ -62,6 +72,14 @@ export default function AdminAktualnosciPage() {
 
     if (!title || !content) {
       toast.error("Uzupełnij tytuł i treść.");
+      return;
+    }
+
+    const trimmedVideo = youtubeUrl.trim();
+    const youtubeId = !editingId && trimmedVideo ? parseYoutubeVideoId(trimmedVideo) : null;
+
+    if (!editingId && trimmedVideo && !youtubeId) {
+      toast.error("Podaj poprawny link YouTube albo zostaw to pole puste.");
       return;
     }
 
@@ -78,11 +96,18 @@ export default function AdminAktualnosciPage() {
         toast.success("Aktualność zaktualizowana.");
       } else {
         await createNews({ title, content, notify: notifyParents, images });
-        toast.success(
-          notifyParents
-            ? "Aktualność dodana. Powiadomienia w aplikacji wysłane do rodziców."
-            : "Aktualność dodana."
-        );
+
+        if (youtubeId) {
+          await saveVideoToFirestore({
+            title: title.trim(),
+            source: "youtube",
+            youtubeId,
+            url: `https://www.youtube.com/watch?v=${youtubeId}`,
+            posterUrl: youtubePosterUrl(youtubeId),
+          });
+        }
+
+        toast.success(clubPostResultMessage({ notify: notifyParents, video: Boolean(youtubeId) }));
       }
 
       resetForm();
@@ -123,13 +148,13 @@ export default function AdminAktualnosciPage() {
   return (
     <>
       <AdminPageHeader
-        title="Aktualności"
-        description="Dodawaj komunikaty z wieloma zdjęciami naraz — widoczne dla rodziców i na stronie klubu."
+        title="Wiadomość do klubu"
+        description="Jeden wpis: tekst, zdjęcia i opcjonalnie film. Powiadomienie jest dzwonkiem przy tej wiadomości."
       />
 
       <form ref={formRef} onSubmit={saveNews} className="zks-card mb-8 space-y-4 p-6">
         <h2 className="font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">
-          {editingId ? "Edytuj aktualność" : "Nowa aktualność"}
+          {editingId ? "Edytuj wiadomość" : "Nowa wiadomość"}
         </h2>
 
         <AuthField
@@ -158,6 +183,15 @@ export default function AdminAktualnosciPage() {
           disabled={saving}
           cleanupStorageOnRemove={!editingId}
         />
+
+        {!editingId && (
+          <AuthField
+            label="Film z YouTube (opcjonalnie)"
+            value={youtubeUrl}
+            onChange={(event) => setYoutubeUrl(event.target.value)}
+            placeholder="https://www.youtube.com/watch?v=..."
+          />
+        )}
 
         {!editingId && (
           <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-zks-gold-mid/20 bg-zks-black/40 p-4">
@@ -241,6 +275,20 @@ export default function AdminAktualnosciPage() {
           ))}
         </div>
       )}
+
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link href="/admin/galeria" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+          Osobne zdjęcia
+        </Link>
+        <Link href="/admin/wideo" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+          Archiwum filmów
+        </Link>
+        {isAdminRole(profile?.rola) ? (
+          <Link href="/admin/szablony" className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm">
+            Szablony automatyczne
+          </Link>
+        ) : null}
+      </div>
     </>
   );
 }

@@ -39,11 +39,12 @@ export default function Topbar({ onLogout }: TopbarProps) {
 
         <button
           type="button"
+          aria-label="Wyloguj"
           onClick={onLogout}
-          className="hidden items-center gap-2 rounded-xl border border-red-500/40 px-4 py-2.5 text-sm text-red-300 transition hover:bg-red-500/10 lg:inline-flex"
+          className="inline-flex items-center gap-2 rounded-xl border border-red-500/40 px-3 py-2.5 text-sm text-red-300 transition hover:bg-red-500/10 sm:px-4"
         >
           <LogOut className="h-4 w-4" />
-          Wyloguj
+          <span className="hidden sm:inline">Wyloguj</span>
         </button>
       </div>
     </header>

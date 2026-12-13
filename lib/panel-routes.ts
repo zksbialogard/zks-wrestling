@@ -1,7 +1,30 @@
-import { canAccessPanel, isGuestRole } from "./user-roles";
+import { canAccessPanel, isGuestRole, isLimitedStaffRole } from "./user-roles";
+
+const LIMITED_ADMIN_PREFIXES = [
+  "/admin/plan",
+  "/admin/zawody",
+  "/admin/wiadomosc",
+  "/admin/aktualnosci",
+  "/admin/galeria",
+  "/admin/wideo",
+];
 
 export function hasParentPanelAccess(rola?: string): boolean {
-  return rola === "rodzic" || rola === "trener" || rola === "moderator";
+  return rola === "rodzic";
+}
+
+export function canAccessAdminPath(pathname: string, rola?: string): boolean {
+  if (rola === "admin") {
+    return pathname === "/admin" || pathname.startsWith("/admin/");
+  }
+
+  if (!isLimitedStaffRole(rola)) {
+    return false;
+  }
+
+  return LIMITED_ADMIN_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+  );
 }
 
 export function hasModeratorPanelAccess(rola?: string): boolean {
@@ -17,8 +40,8 @@ export function getPanelHref(rola?: string): string {
     return "/admin";
   }
 
-  if (rola === "moderator") {
-    return "/moderator";
+  if (isLimitedStaffRole(rola)) {
+    return "/admin/plan";
   }
 
   if (rola === "zawodnik") {
@@ -52,11 +75,7 @@ export function getPanelLabel(rola?: string): string {
   return "Panel rodzica";
 }
 
-export function getPanelButtonLabel(rola?: string): string {
-  if (rola === "moderator") {
-    return "Szybki dostęp";
-  }
-
+export function getPanelButtonLabel(_rola?: string): string {
   return "Mój Panel";
 }
 
@@ -76,7 +95,7 @@ export function isPanelPathAllowedForRole(pathname: string, rola?: string): bool
   }
 
   if (pathname.startsWith("/admin")) {
-    return rola === "admin";
+    return canAccessAdminPath(pathname, rola);
   }
 
   if (pathname.startsWith("/moderator")) {

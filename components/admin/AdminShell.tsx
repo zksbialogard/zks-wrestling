@@ -31,7 +31,7 @@ export default function AdminShell({
         </main>
       </div>
 
-      <AdminBottomNav onLogout={handleLogout} />
+      <AdminBottomNav />
     </div>
   );
 }

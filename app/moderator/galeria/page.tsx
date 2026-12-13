@@ -1,1 +1,5 @@
-export { default } from "@/app/admin/galeria/page";
+import { redirect } from "next/navigation";
+
+export default function ModeratorGalleryPage() {
+  redirect("/admin/galeria");
+}

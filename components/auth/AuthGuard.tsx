@@ -9,7 +9,7 @@ import {
   isPanelPathAllowedForRole,
   isProtectedPanelPath,
 } from "@/lib/panel-routes";
-import { canAccessPanel, isGuestRole } from "@/lib/user-roles";
+import { canAccessPanel, isClubStaffRole, isGuestRole } from "@/lib/user-roles";
 
 type Props = {
   children: React.ReactNode;
@@ -55,7 +55,7 @@ export default function AuthGuard({
       return;
     }
 
-    if (requireAdmin && profile.rola !== "admin") {
+    if (requireAdmin && !isClubStaffRole(profile.rola)) {
       router.replace(getPanelHref(profile.rola));
       return;
     }
@@ -108,7 +108,7 @@ export default function AuthGuard({
     return null;
   }
 
-  if (requireAdmin && profile.rola !== "admin") {
+  if (requireAdmin && !isClubStaffRole(profile.rola)) {
     return null;
   }
 

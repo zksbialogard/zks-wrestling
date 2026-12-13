@@ -10,7 +10,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { GuestAuthTiles, LoggedInAuthTiles } from "./AuthTiles";
 import PobierzNavLink, { isPobierzLink } from "./PobierzNavLink";
 import { getPanelLabel } from "@/lib/panel-routes";
-import { publicLinks } from "./navLinks";
+import { downloadLink, publicLinks } from "./navLinks";
 
 type MobileMenuProps = {
   onLogout: () => void;
@@ -119,6 +119,12 @@ export default function MobileMenu({ onLogout }: MobileMenuProps) {
                     )}
                   </motion.div>
                 ))}
+                <PobierzNavLink
+                  href={downloadLink.href}
+                  label={downloadLink.label}
+                  onNavigate={closeMenu}
+                  className="zks-btn-primary mt-4 flex min-h-[48px] items-center justify-center px-4 py-3 text-sm"
+                />
               </nav>
 
               <div className="border-t border-zks-gold-mid/15 p-6">

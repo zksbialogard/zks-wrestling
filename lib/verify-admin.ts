@@ -1,3 +1,5 @@
+import { isClubStaffRole } from "./user-roles";
+
 const firebaseConfig = {
   apiKey:
     process.env.NEXT_PUBLIC_FIREBASE_API_KEY ||
@@ -150,7 +152,7 @@ export async function verifyStaffToken(idToken: string): Promise<StaffUser | nul
 
     const profile = await getUserProfileViaRest(user.localId);
 
-    if (!profile || (profile.rola !== "admin" && profile.rola !== "moderator")) {
+    if (!profile || !isClubStaffRole(profile.rola)) {
       return null;
     }
 

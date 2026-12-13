@@ -1,0 +1,26 @@
+---
+description: Przy zmianie logiki dopisz test i uruchom npm test, bez pytania
+alwaysApply: true
+---
+
+# Testy przy zmianach
+
+Przy każdej zmianie zachowania (logika w `lib/`, walidacja, API, obliczenia, parsowanie, reguły biznesowe):
+
+1. Dopisz lub zaktualizuj test obok modułu: `nazwa.test.ts` przy `nazwa.ts`.
+2. Uruchom `npm test` i popraw błędy, zanim skończysz.
+3. Nie pytaj, czy dodać testy. Rób to od razu.
+
+Testy pisz na `node:test` i `node:assert/strict`. Importy względne, bez `@/`. Bez sieci, Supabase, Firebase i prawdziwych sekretów.
+
+Pomiń test jednostkowy tylko przy samej zmianie wyglądu lub tekstu, bez logiki. Taką zmianę i tak sprawdź w przeglądarce.
+
+```ts
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { add } from "./add";
+
+test("dodaje kwoty", () => {
+  assert.equal(add(1, 2), 3);
+});
+```

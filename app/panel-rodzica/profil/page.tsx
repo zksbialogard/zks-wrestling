@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { collection, doc, getDocs, query, updateDoc, where } from "firebase/firestore";
+import Link from "next/link";
 import { Mail, Phone, User } from "lucide-react";
 import { toast } from "sonner";
 
@@ -92,6 +93,14 @@ export default function ParentProfilePage() {
       <PanelPageHeader
         title="Moje dane"
         description="Edytuj dane kontaktowe powiązane z kontem rodzica."
+        action={
+          <Link
+            href="/panel-rodzica/moje-dzieci"
+            className="zks-btn-outline inline-flex min-h-[44px] items-center px-4 py-2 text-sm"
+          >
+            Moje dzieci
+          </Link>
+        }
       />
 
       <div className="zks-card zks-card-pad flex flex-col gap-4 sm:flex-row sm:items-center">

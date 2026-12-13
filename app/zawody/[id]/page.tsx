@@ -32,6 +32,7 @@ import {
   submitRegistration,
   type RegistrationItem,
 } from "@/lib/registrations-client";
+import { eventBackHref, registrationBulkMessage } from "@/lib/event-signup";
 import { canRegisterForEvents, isGuestRole } from "@/lib/user-roles";
 
 interface Child {
@@ -55,7 +56,6 @@ export default function ZgloszenieNaZawodyPage() {
   const [loadingChildren, setLoadingChildren] = useState(true);
   const [registeringId, setRegisteringId] = useState<string | null>(null);
   const [bulkRegistering, setBulkRegistering] = useState(false);
-  const [selectedChildIds, setSelectedChildIds] = useState<string[]>([]);
 
   const isGuest = isGuestRole(profile?.rola);
   const canRegisterChildren = canRegisterForEvents(profile?.rola);
@@ -163,14 +163,16 @@ export default function ZgloszenieNaZawodyPage() {
 
   const unregisteredChildren = children.filter((child) => !getChildRegistration(child.id));
 
-  const toggleChildSelection = (childId: string) => {
-    setSelectedChildIds((prev) =>
-      prev.includes(childId) ? prev.filter((id) => id !== childId) : [...prev, childId]
-    );
-  };
+  const registerAll = async () => {
+    if (!event) {
+      return;
+    }
 
-  const registerMany = async (childIds: string[]) => {
-    if (!event || !childIds.length) {
+    const childIds = children
+      .filter((child) => !getChildRegistration(child.id))
+      .map((child) => child.id);
+
+    if (!childIds.length) {
       return;
     }
 
@@ -184,23 +186,16 @@ export default function ZgloszenieNaZawodyPage() {
       let successCount = 0;
 
       for (const childId of childIds) {
-        if (getChildRegistration(childId)) {
-          continue;
-        }
-
         await submitRegistration(eventId, childId);
         successCount += 1;
       }
 
       await loadRegistrations();
-      setSelectedChildIds([]);
-
+      const message = registrationBulkMessage(successCount);
       if (successCount === 0) {
-        toast.info("Wybrane dzieci są już zgłoszone.");
-      } else if (successCount === 1) {
-        toast.success("Zgłoszono 1 dziecko na zawody.");
+        toast.info(message);
       } else {
-        toast.success(`Zgłoszono ${successCount} dzieci na zawody.`);
+        toast.success(message);
       }
     } catch (error) {
       await loadRegistrations();
@@ -231,7 +226,7 @@ export default function ZgloszenieNaZawodyPage() {
               Nie znaleziono zawodów
             </h1>
             <Link
-              href="/zawody"
+              href={eventBackHref(profile?.rola)}
               className="zks-btn-primary mt-8 inline-flex items-center gap-2 px-6 py-3 text-sm"
             >
               <ArrowLeft className="h-4 w-4" />
@@ -252,7 +247,7 @@ export default function ZgloszenieNaZawodyPage() {
 
       <section className="relative mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
         <Link
-          href="/zawody"
+          href={eventBackHref(profile?.rola)}
           className="mb-8 inline-flex items-center gap-2 text-sm text-zks-text-muted transition hover:text-zks-gold-bright"
         >
           <ArrowLeft className="h-4 w-4" />
@@ -288,36 +283,22 @@ export default function ZgloszenieNaZawodyPage() {
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h2 className="font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
-              Wybierz dzieci
+              Dzieci
             </h2>
             <p className="mt-2 text-sm text-zks-text-muted">
-              Możesz zgłosić jedno dziecko albo kilka naraz na zawody „{event.title}”.
+              Jedno dziecko, jeden przycisk.
             </p>
           </div>
 
           {canRegister && unregisteredChildren.length > 1 && (
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                disabled={bulkRegistering}
-                onClick={() =>
-                  registerMany(unregisteredChildren.map((child) => child.id))
-                }
-                className="zks-btn-primary px-4 py-2.5 text-xs disabled:opacity-60"
-              >
-                {bulkRegistering ? "Zgłaszanie..." : "Zgłoś wszystkie dzieci"}
-              </button>
-              {selectedChildIds.length > 0 && (
-                <button
-                  type="button"
-                  disabled={bulkRegistering}
-                  onClick={() => registerMany(selectedChildIds)}
-                  className="zks-btn-outline px-4 py-2.5 text-xs disabled:opacity-60"
-                >
-                  Zgłoś zaznaczone ({selectedChildIds.length})
-                </button>
-              )}
-            </div>
+            <button
+              type="button"
+              disabled={bulkRegistering}
+              onClick={() => void registerAll()}
+              className="zks-btn-primary px-4 py-2.5 text-xs disabled:opacity-60"
+            >
+              {bulkRegistering ? "Zgłaszanie..." : "Zgłoś wszystkie dzieci"}
+            </button>
           )}
         </div>
 
@@ -375,26 +356,11 @@ export default function ZgloszenieNaZawodyPage() {
               return (
                 <article
                   key={child.id}
-                  className={`zks-card rounded-2xl p-5 transition hover:border-zks-gold-mid/40 ${
-                    selectedChildIds.includes(child.id) ? "border-zks-gold-bright/50" : ""
-                  }`}
+                  className="zks-card rounded-2xl p-5 transition hover:border-zks-gold-mid/40"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
-                      {child.imie} {child.nazwisko}
-                    </h3>
-                    {!existing && canRegister && unregisteredChildren.length > 1 && (
-                      <label className="flex items-center gap-2 text-xs text-zks-text-muted">
-                        <input
-                          type="checkbox"
-                          checked={selectedChildIds.includes(child.id)}
-                          onChange={() => toggleChildSelection(child.id)}
-                          className="accent-zks-gold"
-                        />
-                        Zaznacz
-                      </label>
-                    )}
-                  </div>
+                  <h3 className="font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
+                    {child.imie} {child.nazwisko}
+                  </h3>
 
                   <dl className="mt-4 space-y-2 text-sm text-zks-text-muted">
                     <div className="flex justify-between gap-4">

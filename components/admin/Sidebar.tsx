@@ -4,12 +4,17 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, LogOut } from "lucide-react";
 
+import { useAuth } from "@/components/auth/AuthProvider";
 import ClubLogo from "@/components/ui/ClubLogo";
-import { ADMIN_NAV_ITEMS, isAdminNavActive } from "@/lib/admin-nav";
+import { adminNavForRole, isAdminNavActive } from "@/lib/admin-nav";
 import { publicLinks } from "@/components/navbar/navLinks";
+import { isLimitedStaffRole } from "@/lib/user-roles";
 
 export default function Sidebar() {
   const pathname = usePathname();
+  const { profile } = useAuth();
+  const navItems = adminNavForRole(profile?.rola);
+  const limited = isLimitedStaffRole(profile?.rola);
 
   return (
     <aside className="hidden h-screen w-72 shrink-0 flex-col border-r border-zks-gold-mid/15 bg-zks-charcoal lg:flex">
@@ -20,15 +25,15 @@ export default function Sidebar() {
             ZKS
           </h1>
           <p className="text-[10px] uppercase tracking-[0.25em] text-zks-gold-mid">
-            Admin — Manager
+            {limited ? "Panel klubu" : "Admin — Manager"}
           </p>
         </div>
       </div>
 
       <nav className="flex-1 space-y-1 overflow-y-auto p-4">
-        {ADMIN_NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
-          const active = isAdminNavActive(pathname, item.href);
+          const active = isAdminNavActive(pathname, item);
 
           return (
             <Link

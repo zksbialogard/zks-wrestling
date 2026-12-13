@@ -2,50 +2,33 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ArrowRight, Baby, Bell, CalendarClock, CalendarDays, Images, Newspaper, User, Wallet } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { fetchEvents } from "@/lib/events";
+import { formatEventDateRange } from "@/lib/event-utils";
 import { loadChildrenForParent } from "@/lib/children-client";
 import { db } from "@/lib/firebase";
-import { fetchNotifications } from "@/lib/notifications-client";
 import { fetchMyMembershipFees } from "@/lib/membership-fees-client";
 import { MEMBERSHIP_FEE_START_MONTH } from "@/lib/membership-fee-types";
+import { buildParentHomeRows, type ParentHomeEvent } from "@/lib/parent-home";
 import {
   buildParentTrainingOverview,
-  formatTrainingChangeMessage,
-  formatTrainingOverviewHint,
   type ParentChild,
   type ParentTrainingOverview,
 } from "@/lib/parent-training-summary";
+import { fetchMyRegistrations } from "@/lib/registrations-client";
+import type { RegistrationItem } from "@/lib/registrations-client";
 import { fetchTrainingExceptions } from "@/lib/training-exceptions-client";
 import type { TrainingException } from "@/lib/training-exceptions-db";
 import { isTrainingGroupId, type TrainingGroupId } from "@/lib/training-groups";
 
-import DashboardCard from "./DashboardCard";
-import DashboardStatCard from "./DashboardStatCard";
-import PanelFeaturedCard from "@/components/panel/PanelFeaturedCard";
-import PanelQuickScroll from "@/components/panel/PanelQuickScroll";
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
-import {
-  PanelLoadingState,
-  PanelPage,
-  PanelPageHeader,
-  PanelSection,
-} from "@/components/layout/PanelLayout";
+import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 
 type DashboardStats = {
-  unreadNotifications: number;
-  upcomingEvents: number;
   unpaidMembershipFees: number;
-  nextEventTitle: string | null;
-};
-
-const initialStats: DashboardStats = {
-  unreadNotifications: 0,
-  upcomingEvents: 0,
-  unpaidMembershipFees: 0,
-  nextEventTitle: null,
+  nextEvent: ParentHomeEvent | null;
 };
 
 function getWeekStartDate(): string {
@@ -58,7 +41,10 @@ function getWeekStartDate(): string {
 
 export default function DashboardGrid() {
   const { profile, user, ready, loadingProfile } = useAuth();
-  const [stats, setStats] = useState<DashboardStats>(initialStats);
+  const [stats, setStats] = useState<DashboardStats>({
+    unpaidMembershipFees: 0,
+    nextEvent: null,
+  });
   const [trainingOverview, setTrainingOverview] = useState<ParentTrainingOverview | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,13 +90,12 @@ export default function DashboardGrid() {
 
       const fromDate = getWeekStartDate();
 
-      const [notifications, events, membershipFees, ...exceptionLists] =
-        await Promise.all([
-          fetchNotifications(),
-          fetchEvents(),
-          fetchMyMembershipFees(),
-          ...groupIds.map((groupId) => fetchTrainingExceptions(groupId, fromDate)),
-        ]);
+      const [events, membershipFees, registrations, ...exceptionLists] = await Promise.all([
+        fetchEvents(),
+        fetchMyMembershipFees(),
+        fetchMyRegistrations().catch(() => [] as RegistrationItem[]),
+        ...groupIds.map((groupId) => fetchTrainingExceptions(groupId, fromDate)),
+      ]);
 
       const exceptionsByGroup = groupIds.reduce<
         Partial<Record<TrainingGroupId, TrainingException[]>>
@@ -131,15 +116,29 @@ export default function DashboardGrid() {
           (fee.status === "due" || fee.status === "overdue")
       ).length;
 
+      const next = upcoming[0] ?? null;
+      const registeredNames = next
+        ? registrations
+            .filter(
+              (item) => item.event_id === next.id && item.status !== "rejected"
+            )
+            .map((item) => `${item.child_name} ${item.child_surname}`)
+        : [];
+
       setStats({
-        unreadNotifications: notifications.unreadCount,
-        upcomingEvents: upcoming.length,
         unpaidMembershipFees,
-        nextEventTitle: upcoming[0]?.title ?? null,
+        nextEvent: next
+          ? {
+              id: next.id,
+              title: next.title,
+              dateLabel: formatEventDateRange(next.event_date, next.end_date),
+              registeredNames,
+            }
+          : null,
       });
       setTrainingOverview(buildParentTrainingOverview(children, exceptionsByGroup));
     } catch {
-      setStats(initialStats);
+      setStats({ unpaidMembershipFees: 0, nextEvent: null });
       setTrainingOverview(null);
     } finally {
       setLoading(false);
@@ -147,203 +146,50 @@ export default function DashboardGrid() {
   }
 
   const displayName = profile?.imie || "Rodzicu";
-  const trainingValue = trainingOverview?.nextSessionLabel ?? "—";
-  const trainingHint = trainingOverview
-    ? formatTrainingOverviewHint(trainingOverview)
-    : "Dodaj grupę treningową dziecku";
+  const rows = buildParentHomeRows({
+    training: trainingOverview,
+    unpaidFeeCount: stats.unpaidMembershipFees,
+    nextEvent: stats.nextEvent,
+  });
 
   return (
     <PanelPage>
       <PanelPageHeader
         title={`Witaj, ${displayName}!`}
-        description="Tu znajdziesz szybki podgląd treningów, składek, powiadomień i nadchodzących zawodów."
+        description="Najbliższy trening, składka i zawody. Reszta jest w planie i w klubie."
       />
 
       <PushOnboardingDashboardCard role="rodzic" />
 
-      {!loading && trainingOverview?.nextSessionLabel ? (
-        <PanelFeaturedCard
-          kicker="Najbliższy trening"
-          title={trainingOverview.nextSessionLabel}
-          description={trainingHint}
-          href="/panel-rodzica/treningi"
-          cta="Plan treningów"
-          icon={CalendarClock}
-        />
-      ) : null}
-
       {loading ? (
         <PanelLoadingState label="Ładowanie podsumowania..." />
       ) : (
-        <>
-          <div className="panel-grid-stats">
-            <DashboardStatCard
-              href="/panel-rodzica/treningi"
-              icon={CalendarClock}
-              label="Najbliższy trening"
-              value={trainingValue}
-              hint={trainingHint}
-              highlight={Boolean(trainingOverview?.upcomingChange)}
-            />
-            <DashboardStatCard
-              href="/panel-rodzica/skladki"
-              icon={Wallet}
-              label="Opłaty do uregulowania"
-              value={stats.unpaidMembershipFees}
-              hint={
-                stats.unpaidMembershipFees > 0
-                  ? "Składki członkowskie do zapłaty"
-                  : "Brak zaległych opłat"
-              }
-              highlight={stats.unpaidMembershipFees > 0}
-            />
-            <DashboardStatCard
-              href="/panel-rodzica/powiadomienia"
-              icon={Bell}
-              label="Nieprzeczytane"
-              value={stats.unreadNotifications}
-              hint={
-                stats.unreadNotifications > 0
-                  ? "Nowe wiadomości od klubu"
-                  : "Wszystko przeczytane"
-              }
-              highlight={stats.unreadNotifications > 0}
-            />
-            <DashboardStatCard
-              href="/zawody"
-              icon={CalendarDays}
-              label="Nadchodzące zawody"
-              value={stats.upcomingEvents}
-              hint={stats.nextEventTitle ?? "Sprawdź terminy startów"}
-            />
-          </div>
-
-          {trainingOverview?.upcomingChange && (
+        <div className="flex flex-col gap-3">
+          {rows.map((row) => (
             <Link
-              href="/panel-rodzica/treningi"
-              className="zks-card zks-card-pad block border-amber-500/30 transition hover:border-amber-500/50"
+              key={row.id}
+              href={row.href}
+              className={`zks-card zks-card-pad flex flex-col gap-4 transition hover:border-zks-gold-mid/50 sm:flex-row sm:items-center sm:justify-between ${
+                row.attention ? "border-zks-gold-bright/40 bg-zks-gold/5" : ""
+              }`}
             >
-              <p className="text-xs font-medium uppercase tracking-wide text-amber-300">
-                Zmiana w planie treningów
-              </p>
-              <p className="mt-2 text-sm text-white">
-                {formatTrainingChangeMessage(trainingOverview.upcomingChange)}
-              </p>
-              {trainingOverview.upcomingChange.exception.message && (
-                <p className="mt-2 text-sm text-zks-text-muted">
-                  {trainingOverview.upcomingChange.exception.message}
+              <div className="min-w-0">
+                <p className="text-xs font-medium uppercase tracking-wide text-zks-gold-mid">
+                  {row.kicker}
                 </p>
-              )}
+                <h2 className="mt-1 font-[family-name:var(--font-heading)] text-xl font-bold text-white">
+                  {row.title}
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-zks-text-muted">{row.description}</p>
+              </div>
+              <span className="zks-btn-primary inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 px-5 py-2.5 text-xs sm:text-sm">
+                {row.cta}
+                <ArrowRight className="h-4 w-4" />
+              </span>
             </Link>
-          )}
-        </>
-      )}
-
-      {!loading ? (
-        <PanelQuickScroll
-          links={[
-            { href: "/panel-rodzica/treningi", label: "Treningi", icon: CalendarClock },
-            {
-              href: "/panel-rodzica/skladki",
-              label: "Opłaty",
-              icon: Wallet,
-              badge: stats.unpaidMembershipFees,
-            },
-            {
-              href: "/panel-rodzica/powiadomienia",
-              label: "Powiadomienia",
-              icon: Bell,
-              badge: stats.unreadNotifications,
-            },
-            { href: "/zawody", label: "Zawody", icon: CalendarDays },
-            { href: "/panel-rodzica/galeria", label: "Galeria", icon: Images },
-            { href: "/panel-rodzica/moje-dzieci", label: "Dzieci", icon: Baby },
-          ]}
-        />
-      ) : null}
-
-      <div className="panel-actions">
-        <Link
-          href="/zawody"
-          className="zks-btn-primary inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs sm:text-sm"
-        >
-          Zgłoś na zawody
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-        <Link
-          href="/panel-rodzica/treningi"
-          className="zks-btn-outline inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs sm:text-sm"
-        >
-          <CalendarClock className="h-4 w-4" />
-          Plan treningów
-        </Link>
-        <Link
-          href="/panel-rodzica/moje-dzieci"
-          className="zks-btn-outline inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs sm:text-sm"
-        >
-          <Baby className="h-4 w-4" />
-          Moje dzieci
-        </Link>
-        {stats.unreadNotifications > 0 && (
-          <Link
-            href="/panel-rodzica/powiadomienia"
-            className="zks-btn-outline inline-flex min-h-[44px] items-center gap-2 px-5 py-2.5 text-xs sm:text-sm"
-          >
-            <Bell className="h-4 w-4" />
-            {stats.unreadNotifications} nowych
-          </Link>
-        )}
-      </div>
-
-      <PanelSection
-        title="Szybki dostęp"
-        description="Zarządzaj danymi dzieci, składkami i informacjami klubowymi."
-      >
-        <div className="panel-grid-cards">
-          <DashboardCard
-            href="/panel-rodzica/treningi"
-            icon={CalendarClock}
-            title="Treningi"
-            description="Plan tygodniowy, godziny i ewentualne odwołania grup dzieci."
-          />
-          <DashboardCard
-            href="/panel-rodzica/moje-dzieci"
-            icon={Baby}
-            title="Moje dzieci"
-            description="Dodawaj profile zawodników i edytuj kategorie wagowe."
-          />
-          <DashboardCard
-            href="/panel-rodzica/skladki"
-            icon={Wallet}
-            title="Opłaty"
-            description="Składki członkowskie — przelew, BLIK albo potwierdzenie gotówki."
-          />
-          <DashboardCard
-            href="/panel-rodzica/powiadomienia"
-            icon={Bell}
-            title="Powiadomienia"
-            description="Komunikaty od klubu: zawody, składki i ważne informacje."
-          />
-          <DashboardCard
-            href="/panel-rodzica/galeria"
-            icon={Images}
-            title="Galeria"
-            description="Zdjęcia z treningów, zawodów i wydarzeń klubowych."
-          />
-          <DashboardCard
-            href="/panel-rodzica/profil"
-            icon={User}
-            title="Moje dane"
-            description="Edytuj dane kontaktowe i ustawienia powiadomień."
-          />
-          <DashboardCard
-            href="/aktualnosci"
-            icon={Newspaper}
-            title="Aktualności"
-            description="Najnowsze informacje i komunikaty od klubu."
-          />
+          ))}
         </div>
-      </PanelSection>
+      )}
     </PanelPage>
   );
 }

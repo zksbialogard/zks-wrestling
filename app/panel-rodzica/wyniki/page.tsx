@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function ParentWynikiRedirectPage() {
-  redirect("/panel-rodzica");
+  redirect("/panel-rodzica/plan");
 }

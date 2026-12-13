@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Loader2,
@@ -30,6 +30,7 @@ import {
 import { membershipPaymentMethodLabel } from "@/lib/membership-payment-config";
 import { loadAdminClubRoster } from "@/lib/admin-roster-client";
 import {
+  bulkUpdateAdminMembershipFees,
   confirmAdminMembershipFeeReport,
   dismissAdminMembershipFeeReport,
   fetchAdminMembershipFees,
@@ -50,6 +51,19 @@ function isFeePaid(fee: MembershipFeeItem) {
 
 function isFeeUnpaid(fee: MembershipFeeItem) {
   return fee.status === "due" || fee.status === "overdue";
+}
+
+function polishFeeCount(count: number) {
+  const abs = Math.abs(count);
+  const mod10 = abs % 10;
+  const mod100 = abs % 100;
+
+  if (abs === 1) return "1 składkę";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return `${count} składki`;
+  }
+
+  return `${count} składek`;
 }
 
 function feeRank(fee: MembershipFeeItem) {
@@ -80,6 +94,9 @@ export default function AdminSkladkiPage() {
   const [generating, setGenerating] = useState(false);
   const [reminding, setReminding] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkUpdating, setBulkUpdating] = useState<"cash" | "transfer" | "unpaid" | null>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const [participantsRefreshKey, setParticipantsRefreshKey] = useState(0);
   const [showTools, setShowTools] = useState(false);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
@@ -136,6 +153,10 @@ export default function AdminSkladkiPage() {
   useEffect(() => {
     void load();
   }, [periodMonth]);
+
+  useEffect(() => {
+    setSelectedIds([]);
+  }, [periodMonth, view, search]);
 
   const methodCounts = useMemo(() => {
     const counts = { cash: 0, transfer: 0, blik: 0 };
@@ -278,6 +299,69 @@ export default function AdminSkladkiPage() {
       toast.error(error instanceof Error ? error.message : "Nie udało się zapisać statusu.");
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const visibleIds = filteredFees.map((fee) => fee.id);
+  const allVisibleSelected =
+    visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+  const someVisibleSelected = visibleIds.some((id) => selectedIds.includes(id));
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = someVisibleSelected && !allVisibleSelected;
+    }
+  }, [someVisibleSelected, allVisibleSelected]);
+
+  const toggleFee = (id: string) => {
+    setSelectedIds((current) =>
+      current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+    );
+  };
+
+  const toggleSelectAll = () => {
+    setSelectedIds(allVisibleSelected ? [] : visibleIds);
+  };
+
+  const bulkMark = async (
+    action: "paid" | "unpaid",
+    paymentMethod?: "cash" | "transfer"
+  ) => {
+    if (!selectedIds.length || bulkUpdating) return;
+
+    const running = action === "unpaid" ? "unpaid" : paymentMethod || "cash";
+    setBulkUpdating(running);
+
+    try {
+      const result = await bulkUpdateAdminMembershipFees({
+        ids: selectedIds,
+        action,
+        paymentMethod,
+      });
+      const target = action === "paid" ? "opłacone" : "nieopłacone";
+
+      if (result.failedCount > 0 && result.updatedCount === 0) {
+        toast.error(`Nie udało się oznaczyć składek jako ${target}.`);
+      } else if (result.updatedCount === 0) {
+        toast.info(
+          action === "paid"
+            ? "Zaznaczone składki były już opłacone."
+            : "Zaznaczone składki były już nieopłacone."
+        );
+      } else if (result.failedCount > 0) {
+        toast.success(
+          `Oznaczono ${polishFeeCount(result.updatedCount)} jako ${target}. Nie udało się zaktualizować ${result.failedCount}.`
+        );
+      } else {
+        toast.success(`Oznaczono ${polishFeeCount(result.updatedCount)} jako ${target}.`);
+      }
+
+      setSelectedIds([]);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się zapisać statusu.");
+    } finally {
+      setBulkUpdating(null);
     }
   };
 
@@ -466,6 +550,66 @@ export default function AdminSkladkiPage() {
           />
         </div>
 
+        {!loading && filteredFees.length > 0 ? (
+          <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-zks-gold-mid/20 bg-zks-black/30 px-4 py-3">
+            <label className="flex cursor-pointer items-center gap-3 text-sm text-white">
+              <input
+                ref={selectAllRef}
+                type="checkbox"
+                checked={allVisibleSelected}
+                onChange={toggleSelectAll}
+                disabled={Boolean(bulkUpdating)}
+                className="h-4 w-4"
+              />
+              Zaznacz wszystkie
+              {selectedIds.length > 0 ? (
+                <span className="text-zks-text-muted">({selectedIds.length})</span>
+              ) : null}
+            </label>
+            {selectedIds.length > 0 ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(bulkUpdating)}
+                  onClick={() => bulkMark("paid", "cash")}
+                  className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
+                >
+                  {bulkUpdating === "cash" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Check className="h-3.5 w-3.5" />
+                  )}
+                  Oznacz jako opłacone (gotówka)
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(bulkUpdating)}
+                  onClick={() => bulkMark("paid", "transfer")}
+                  className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
+                >
+                  {bulkUpdating === "transfer" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : null}
+                  Oznacz jako opłacone (przelew poza aplikacją)
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(bulkUpdating)}
+                  onClick={() => bulkMark("unpaid")}
+                  className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
+                >
+                  {bulkUpdating === "unpaid" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <X className="h-3.5 w-3.5" />
+                  )}
+                  Oznacz jako nieopłacone
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
         {loading ? (
           <div className="zks-card zks-card-pad mt-4 flex items-center gap-3 text-zks-text-muted">
             <Loader2 className="h-5 w-5 animate-spin" />
@@ -489,10 +633,12 @@ export default function AdminSkladkiPage() {
           <ul className="mt-4 space-y-2">
             {filteredFees.map((fee) => {
               const paid = isFeePaid(fee);
-              const updating = updatingId === fee.id;
+              const rowUpdating = updatingId === fee.id;
+              const actionsLocked = rowUpdating || Boolean(bulkUpdating);
               const pendingReport = hasPendingParentPaymentReport(fee);
               const method = membershipPaymentMethodLabel(fee.payment_method);
               const when = formatMembershipPaidAt(fee.paid_at);
+              const selected = selectedIds.includes(fee.id);
 
               return (
                 <li
@@ -506,14 +652,24 @@ export default function AdminSkladkiPage() {
                   }`}
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="min-w-0">
-                      <p className="font-medium text-white">
-                        {fee.child_name} {fee.child_surname}
-                      </p>
-                      <p className="mt-1 text-sm capitalize text-zks-text-muted">
-                        {formatPeriodMonthLabel(fee.period_month)} ·{" "}
-                        {formatMembershipAmount(fee.amount_grosze)}
-                      </p>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <input
+                        type="checkbox"
+                        checked={selected}
+                        onChange={() => toggleFee(fee.id)}
+                        disabled={Boolean(bulkUpdating)}
+                        aria-label={`Zaznacz ${fee.child_name} ${fee.child_surname}`}
+                        className="mt-1 h-4 w-4 shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-white">
+                          {fee.child_name} {fee.child_surname}
+                        </p>
+                        <p className="mt-1 text-sm capitalize text-zks-text-muted">
+                          {formatPeriodMonthLabel(fee.period_month)} ·{" "}
+                          {formatMembershipAmount(fee.amount_grosze)}
+                        </p>
+                      </div>
                     </div>
 
                     <div className="flex flex-col items-start gap-2 sm:items-end">
@@ -539,11 +695,11 @@ export default function AdminSkladkiPage() {
                       <>
                         <button
                           type="button"
-                          disabled={updating}
+                          disabled={actionsLocked}
                           onClick={() => confirmReport(fee)}
                           className="zks-btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
                         >
-                          {updating ? (
+                          {rowUpdating ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <ShieldCheck className="h-3.5 w-3.5" />
@@ -552,7 +708,7 @@ export default function AdminSkladkiPage() {
                         </button>
                         <button
                           type="button"
-                          disabled={updating}
+                          disabled={actionsLocked}
                           onClick={() => dismissReport(fee)}
                           className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
                         >
@@ -562,11 +718,11 @@ export default function AdminSkladkiPage() {
                     ) : paid ? (
                       <button
                         type="button"
-                        disabled={updating}
+                        disabled={actionsLocked}
                         onClick={() => markUnpaid(fee)}
                         className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
                       >
-                        {updating ? (
+                        {rowUpdating ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <X className="h-3.5 w-3.5" />
@@ -577,11 +733,11 @@ export default function AdminSkladkiPage() {
                       <>
                         <button
                           type="button"
-                          disabled={updating}
+                          disabled={actionsLocked}
                           onClick={() => markPaid(fee.id, "cash")}
                           className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
                         >
-                          {updating ? (
+                          {rowUpdating ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
                           ) : (
                             <Check className="h-3.5 w-3.5" />
@@ -590,7 +746,7 @@ export default function AdminSkladkiPage() {
                         </button>
                         <button
                           type="button"
-                          disabled={updating}
+                          disabled={actionsLocked}
                           onClick={() => markPaid(fee.id, "transfer")}
                           className="zks-btn-outline inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
                         >

@@ -22,20 +22,28 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
   return (
     <section
       className={`relative w-full overflow-hidden ${
-        isPage ? "pb-16 sm:pb-24" : "py-20 sm:py-24 lg:py-28"
+        isPage ? "pb-16 sm:pb-24" : "flex justify-center py-20 sm:py-24 lg:py-28"
       }`}
     >
       <div className="absolute inset-0 z-0 bg-gradient-to-b from-zks-black via-zks-black-soft to-zks-black" />
       <div className="pointer-events-none absolute -left-24 top-24 z-0 h-72 w-72 rounded-full bg-zks-gold/10 blur-[120px]" />
       <div className="pointer-events-none absolute -right-20 bottom-10 z-0 h-80 w-80 rounded-full bg-zks-gold-deep/10 blur-[130px]" />
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <div
+        className={
+          isPage
+            ? "relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6"
+            : "relative z-10 mx-auto w-[min(56rem,calc(100%-2rem))] shrink-0 px-4 sm:w-[min(56rem,calc(100%-3rem))] sm:px-6"
+        }
+      >
         <motion.header
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="mx-auto mb-12 max-w-3xl text-center sm:mb-16"
+          className={`mb-12 text-center sm:mb-16 ${
+            isPage ? "mx-auto max-w-3xl" : "mx-auto w-full max-w-3xl"
+          }`}
         >
           <p className="zks-label">{contactIntro.label}</p>
           <h1
@@ -53,10 +61,10 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
 
         <div className="flex w-full justify-center">
           <div
-            className={`grid w-full gap-6 sm:grid-cols-2 sm:gap-7 lg:gap-8 ${
+            className={`grid gap-6 sm:grid-cols-2 sm:gap-7 lg:gap-8 ${
               isPage
-                ? "max-w-5xl lg:grid-cols-2 xl:grid-cols-4"
-                : "max-w-3xl sm:max-w-4xl"
+                ? "w-full max-w-5xl lg:grid-cols-2 xl:grid-cols-4"
+                : "w-full"
             }`}
           >
           {contactChannels.map((channel, index) => {

@@ -1,10 +1,5 @@
-import AdminEventsPage from "@/components/admin/events/AdminEventsPage";
-import { getEvents } from "@/lib/events-server";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function ModeratorEventsPage() {
-  const events = await getEvents();
-
-  return <AdminEventsPage initialEvents={events} moderatorMode />;
+export default function ModeratorEventsPage() {
+  redirect("/admin/zawody");
 }

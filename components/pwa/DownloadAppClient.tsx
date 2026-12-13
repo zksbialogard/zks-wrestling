@@ -220,7 +220,7 @@ export default function DownloadAppClient() {
                 Zaloguj się
               </Link>
               <Link
-                href="/panel-rodzica/powiadomienia"
+                href="/panel-rodzica/klub"
                 className="inline-flex items-center justify-center gap-2 rounded-lg border border-zks-gold-mid/40 px-6 py-2.5 text-sm text-zks-gold-bright transition hover:bg-zks-gold/10"
               >
                 <BellRing className="h-4 w-4" />

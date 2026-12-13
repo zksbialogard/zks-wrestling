@@ -1,6 +1,7 @@
 "use client";
 
 import { LogOut } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -32,13 +33,22 @@ export default function ParentHeader() {
         <div className="flex items-center gap-2">
           <NotificationBadgeLink />
 
+          <Link
+            href="/panel-rodzica/profil"
+            aria-label="Profil"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-zks-gold-mid/40 bg-zks-gold/10 font-[family-name:var(--font-heading)] text-sm font-bold text-zks-gold-bright transition hover:border-zks-gold-bright"
+          >
+            {(profile?.imie || "R").trim().charAt(0).toUpperCase()}
+          </Link>
+
           <button
             type="button"
             onClick={handleLogout}
-            className="zks-btn-outline hidden items-center gap-2 px-4 py-2.5 text-xs sm:inline-flex"
+            aria-label="Wyloguj"
+            className="zks-btn-outline inline-flex items-center gap-2 px-3 py-2.5 text-xs sm:px-4"
           >
             <LogOut className="h-4 w-4" />
-            Wyloguj
+            <span className="hidden sm:inline">Wyloguj</span>
           </button>
         </div>
       </div>

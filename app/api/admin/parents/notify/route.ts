@@ -56,7 +56,7 @@ export async function POST(request: Request) {
         type: "admin_message",
         title,
         body: message,
-        link: "/panel-rodzica/powiadomienia",
+        link: "/panel-rodzica/klub",
         channels: ["in_app", "push"],
       }))
     );
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     const push = await sendWebPushToUsers(targets, {
       title,
       body: message,
-      url: "/panel-rodzica/powiadomienia",
+      url: "/panel-rodzica/klub",
     });
 
     return NextResponse.json({

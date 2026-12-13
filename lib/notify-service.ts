@@ -22,6 +22,7 @@ import {
   upsertParentUsers,
   type ParentUser,
 } from "./parent-users-db";
+import { clubAlertHref } from "./notification-links";
 import { sendWebPushToUsers } from "./web-push-service";
 
 export type { ParentUser };
@@ -174,11 +175,7 @@ export function clubMemberDefaultLink(rola?: string, fallbackLink?: string): str
     return fallbackLink;
   }
 
-  if (rola === "zawodnik") {
-    return "/panel-zawodnika/powiadomienia";
-  }
-
-  return "/panel-rodzica/powiadomienia";
+  return clubAlertHref(rola);
 }
 
 export async function loadClubMembers(): Promise<ParentUser[]> {
@@ -279,7 +276,7 @@ export async function notifyParents(input: {
         {
           title: rendered.pushTitle,
           body: rendered.pushBody,
-          url: input.link || "/panel-rodzica/powiadomienia",
+          url: input.link || "/panel-rodzica/klub",
         }
       );
 
