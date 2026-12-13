@@ -14,7 +14,7 @@ test("każde powiadomienie jest osobnym alertem z dźwiękiem", () => {
   );
 
   assert.equal(first.options.silent, false);
-  assert.equal(first.options.requireInteraction, undefined);
+  assert.equal(Object.hasOwn(first.options, "requireInteraction"), false);
   assert.equal(first.options.renotify, true);
   assert.notEqual(first.options.tag, second.options.tag);
   assert.equal(first.options.data.url, "/panel-rodzica/plan");

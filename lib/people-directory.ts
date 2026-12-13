@@ -132,6 +132,7 @@ export function buildPeopleDirectory(input: PeopleDirectoryInput): PeopleDirecto
       parentUid,
       parentName: parentNames.get(parentUid),
       months: [] as string[],
+      next: undefined as { date: string; title: string } | undefined,
     };
     people.set(key, created);
     return created;
@@ -188,6 +189,7 @@ export function buildPeopleDirectory(input: PeopleDirectoryInput): PeopleDirecto
       name: name || "Rodzic",
       parentUid: parent.uid,
       months: [],
+      next: undefined,
     });
   }
 
