@@ -33,7 +33,7 @@ export default function StatCard({
           )}
         </div>
 
-        <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-zks-gold-mid/30 bg-zks-gold/10 text-zks-gold-bright shadow-gold-glow-sm">
+        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.04] text-zks-gold-mid ring-1 ring-inset ring-zks-gold-mid/35 shadow-gold-glow-sm [&_svg]:[stroke-width:2.25]">
           {icon}
         </div>
       </div>

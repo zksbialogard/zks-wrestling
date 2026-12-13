@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import NavGlyph from "@/components/ui/NavGlyph";
+
 import { athleteNavLinks, isAthleteNavActive } from "./athleteNavLinks";
 
 export default function AthleteMobileNav() {
@@ -25,7 +27,7 @@ export default function AthleteMobileNav() {
                   : "text-zks-text-muted active:bg-zks-charcoal"
               }`}
             >
-              <Icon className="h-5 w-5 shrink-0" />
+              <NavGlyph icon={Icon} active={active} size="sm" />
               <span className="max-w-full truncate">{link.label}</span>
             </Link>
           );

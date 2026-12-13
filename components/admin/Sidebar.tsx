@@ -6,6 +6,7 @@ import { Home, LogOut } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import ClubLogo from "@/components/ui/ClubLogo";
+import NavGlyph from "@/components/ui/NavGlyph";
 import { adminNavForRole, isAdminNavActive } from "@/lib/admin-nav";
 import { publicLinks } from "@/components/navbar/navLinks";
 import { isLimitedStaffRole } from "@/lib/user-roles";
@@ -45,7 +46,7 @@ export default function Sidebar() {
                   : "text-zks-text hover:bg-zks-black hover:text-zks-gold-mid"
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <NavGlyph icon={Icon} active={active} />
               {item.name}
             </Link>
           );
@@ -60,7 +61,7 @@ export default function Sidebar() {
           href="/"
           className="flex items-center gap-3 rounded-xl px-4 py-3 font-[family-name:var(--font-heading)] text-sm font-medium uppercase tracking-wide text-zks-text transition hover:bg-zks-black hover:text-zks-gold-mid"
         >
-          <Home className="h-5 w-5" />
+          <NavGlyph icon={Home} />
           Strona główna
         </Link>
         {publicLinks.slice(1).map((link) => (

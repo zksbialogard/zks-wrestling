@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import NavGlyph from "@/components/ui/NavGlyph";
 
 import { isParentNavActive, parentNavLinks } from "./parentNavLinks";
 import ParentMobileNav from "./ParentMobileNav";
@@ -37,7 +38,7 @@ export default function ParentNav() {
                     : "text-zks-text hover:bg-zks-black hover:text-zks-gold-mid"
                 }`}
               >
-                <Icon className="h-5 w-5 shrink-0" />
+                <NavGlyph icon={Icon} active={active} />
                 <span className="flex-1">{link.label}</span>
               </Link>
             );
@@ -48,7 +49,7 @@ export default function ParentNav() {
             onClick={handleLogout}
             className="mt-4 flex min-h-[48px] w-full items-center gap-3 rounded-xl px-4 py-3 text-sm text-red-400 transition hover:bg-red-500/10"
           >
-            <LogOut className="h-5 w-5" />
+            <NavGlyph icon={LogOut} tone="danger" />
             Wyloguj
           </button>
         </nav>

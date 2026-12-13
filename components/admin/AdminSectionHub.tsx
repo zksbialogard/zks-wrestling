@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import { PanelPage } from "@/components/layout/PanelLayout";
+import NavGlyph from "@/components/ui/NavGlyph";
 import type { AdminSectionLink } from "@/lib/admin-nav";
 
 type AdminSectionHubProps = {
@@ -30,9 +31,7 @@ export default function AdminSectionHub({ title, description, items, extra }: Ad
               className="group rounded-xl border border-zks-gold-mid/15 bg-zks-black p-5 transition hover:border-zks-gold-mid/40"
             >
               <div className="flex items-center justify-between">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gradient-gold text-zks-black">
-                  <Icon className="h-6 w-6" />
-                </div>
+                <NavGlyph icon={Icon} active size="lg" />
                 <ChevronRight className="h-5 w-5 text-zks-text-muted transition group-hover:text-zks-gold-bright" />
               </div>
               <h2 className="mt-5 font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">

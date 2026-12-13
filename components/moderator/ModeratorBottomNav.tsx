@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, LogOut } from "lucide-react";
 
+import NavGlyph from "@/components/ui/NavGlyph";
 import {
   MODERATOR_NAV_ITEMS,
   isModeratorNavActive,
@@ -29,7 +30,7 @@ export default function ModeratorBottomNav({ onLogout }: ModeratorBottomNavProps
               href={item.href}
               className={`admin-bottom-nav-item ${active ? "admin-bottom-nav-item-active" : ""}`}
             >
-              <Icon className="h-5 w-5 shrink-0" />
+              <NavGlyph icon={Icon} active={active} size="sm" />
               <span>{item.name}</span>
             </Link>
           );
@@ -40,12 +41,12 @@ export default function ModeratorBottomNav({ onLogout }: ModeratorBottomNavProps
           onClick={onLogout}
           className="admin-bottom-nav-item text-red-300"
         >
-          <LogOut className="h-5 w-5 shrink-0" />
+          <NavGlyph icon={LogOut} size="sm" tone="danger" />
           <span>Wyloguj</span>
         </button>
 
         <Link href="/" className="admin-bottom-nav-item">
-          <Home className="h-5 w-5 shrink-0" />
+          <NavGlyph icon={Home} size="sm" />
           <span>Strona</span>
         </Link>
       </div>

@@ -144,8 +144,8 @@ export default function PushOnboardingBanner({ role = "rodzic", compact = false 
     <div className="rounded-xl border border-zks-gold-mid/30 bg-gradient-to-br from-zks-gold/10 to-zks-black/20 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-zks-gold-mid/30 bg-zks-gold/10">
-            <BellRing className="h-5 w-5 text-zks-gold-bright" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/[0.04] text-zks-gold-mid ring-1 ring-inset ring-zks-gold-mid/35">
+            <BellRing className="h-5 w-5" strokeWidth={2.25} />
           </div>
           <div className="min-w-0">
             <p className="font-semibold text-white">{headline}</p>

@@ -39,11 +39,11 @@ export default function InstallPrompt() {
     <div className="fixed inset-x-0 bottom-0 z-[80] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:hidden">
       <div className="zks-card mx-auto max-w-md border-zks-gold-mid/40 p-4 shadow-gold-glow-sm">
         <div className="flex items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-zks-gold-mid/30 bg-zks-gold/10">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-white/[0.04] text-zks-gold-mid ring-1 ring-inset ring-zks-gold-mid/35">
             {isIos ? (
-              <Share className="h-5 w-5 text-zks-gold-bright" />
+              <Share className="h-5 w-5" strokeWidth={2.25} />
             ) : (
-              <Download className="h-5 w-5 text-zks-gold-bright" />
+              <Download className="h-5 w-5" strokeWidth={2.25} />
             )}
           </div>
 

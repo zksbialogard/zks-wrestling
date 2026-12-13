@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Home } from "lucide-react";
 
 import ClubLogo from "@/components/ui/ClubLogo";
+import NavGlyph from "@/components/ui/NavGlyph";
 import { publicLinks } from "@/components/navbar/navLinks";
 import {
   MODERATOR_NAV_ITEMS,
@@ -43,7 +44,7 @@ export default function ModeratorSidebar() {
                   : "text-zks-text hover:bg-zks-black hover:text-zks-gold-mid"
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <NavGlyph icon={Icon} active={active} />
               {item.name}
             </Link>
           );
@@ -58,7 +59,7 @@ export default function ModeratorSidebar() {
           href="/"
           className="flex items-center gap-3 rounded-xl px-4 py-3 font-[family-name:var(--font-heading)] text-sm font-medium uppercase tracking-wide text-zks-text transition hover:bg-zks-black hover:text-zks-gold-mid"
         >
-          <Home className="h-5 w-5" />
+          <NavGlyph icon={Home} />
           Strona główna
         </Link>
         {publicLinks.slice(1).map((link) => (

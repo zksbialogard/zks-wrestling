@@ -246,9 +246,9 @@ export default function AboutClubSection({ variant = "home" }: AboutClubSectionP
 
               >
 
-                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl border border-zks-gold-mid/30 bg-zks-gold/10 transition group-hover:shadow-gold-glow-sm sm:mb-5 sm:h-12 sm:w-12">
+                <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-white/[0.04] text-zks-gold-mid ring-1 ring-inset ring-zks-gold-mid/35 transition group-hover:shadow-gold-glow-sm sm:mb-5 sm:h-12 sm:w-12">
 
-                  <Icon className="h-5 w-5 text-zks-gold-bright sm:h-6 sm:w-6" />
+                  <Icon className="h-5 w-5 sm:h-6 sm:w-6" strokeWidth={2.25} />
 
                 </div>
 

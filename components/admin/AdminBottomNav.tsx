@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import NavGlyph from "@/components/ui/NavGlyph";
 import { adminNavForRole, isAdminNavActive } from "@/lib/admin-nav";
 
 export default function AdminBottomNav() {
@@ -27,7 +28,7 @@ export default function AdminBottomNav() {
               href={item.href}
               className={`admin-bottom-nav-item ${active ? "admin-bottom-nav-item-active" : ""}`}
             >
-              <Icon className="h-5 w-5 shrink-0" />
+              <NavGlyph icon={Icon} active={active} size="sm" />
               <span>{item.name}</span>
             </Link>
           );

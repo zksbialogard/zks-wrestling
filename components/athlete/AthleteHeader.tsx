@@ -47,7 +47,7 @@ export default function AthleteHeader() {
             aria-label="Wyloguj"
             className="zks-btn-outline inline-flex items-center gap-2 px-3 py-2.5 text-xs sm:px-4"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-4 w-4" strokeWidth={2.25} />
             <span className="hidden sm:inline">Wyloguj</span>
           </button>
         </div>

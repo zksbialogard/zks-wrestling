@@ -40,10 +40,10 @@ function AuthTile({
 }: TileLinkProps) {
   const iconWrap =
     variant === "gold"
-      ? "border-zks-gold-bright/45 bg-zks-gold-bright/10 text-zks-gold-bright"
+      ? "bg-zks-gold text-zks-black ring-zks-gold shadow-[0_0_18px_rgba(212,175,55,0.35)]"
       : variant === "danger"
-        ? "border-red-400/40 bg-red-500/10 text-red-300"
-        : "border-zks-gold-mid/40 bg-zks-gold-mid/10 text-zks-gold-bright";
+        ? "bg-red-500/10 text-red-300 ring-red-400/35"
+        : "bg-white/[0.04] text-zks-gold-mid ring-zks-gold-mid/35";
 
   const cardHover =
     variant === "danger"
@@ -60,9 +60,9 @@ function AuthTile({
         <span className="transition group-hover:scale-105">{mark}</span>
       ) : Icon ? (
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] transition group-hover:scale-105 ${iconWrap}`}
+          className={`flex h-12 w-12 items-center justify-center rounded-2xl ring-1 ring-inset transition group-hover:scale-105 ${iconWrap}`}
         >
-          <Icon className="h-5 w-5" />
+          <Icon className="h-5 w-5" strokeWidth={2.25} />
         </div>
       ) : null}
       <div>
@@ -92,8 +92,8 @@ function AuthTileButton({
 }) {
   const iconWrap =
     variant === "danger"
-      ? "border-red-400/40 bg-red-500/10 text-red-300"
-      : "border-zks-gold-mid/40 bg-zks-gold-mid/10 text-zks-gold-bright";
+      ? "bg-red-500/10 text-red-300 ring-red-400/35"
+      : "bg-white/[0.04] text-zks-gold-mid ring-zks-gold-mid/35";
 
   const cardHover =
     variant === "danger"
@@ -109,8 +109,8 @@ function AuthTileButton({
       onClick={onClick}
       className={`zks-card group flex w-full flex-col items-center gap-2.5 text-center transition ${cardHover} ${className}`}
     >
-      <div className={`flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] transition group-hover:scale-105 ${iconWrap}`}>
-        <Icon className="h-5 w-5" />
+      <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ring-1 ring-inset transition group-hover:scale-105 ${iconWrap}`}>
+        <Icon className="h-5 w-5" strokeWidth={2.25} />
       </div>
       <div>
         <p className={`font-[family-name:var(--font-heading)] text-sm font-bold uppercase tracking-wide ${titleClass}`}>
