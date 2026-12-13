@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { absorbSeedShadows, isSameCompetitionEvent } from "./facebook-event-utils";
+import { absorbSeedShadows, isSameCompetitionEvent, selectStaleResultIds } from "./facebook-event-utils";
 import type { FacebookEventResults } from "./facebook-results-types";
 import { parsePostsFromHtml } from "./facebook-public-feed";
 import {
@@ -82,6 +82,19 @@ test("krótki wpis z archiwum nie dubluje pełnej listy z Facebooka", () => {
     merged[0]?.results.some((item) => item.athlete_name === "Wiwiana Wyżlic"),
     true
   );
+});
+
+test("stary zapis tej samej osoby z posta schodzi po nowym odczycie", () => {
+  const stale = selectStaleResultIds(
+    [
+      { id: "old", nameKey: "michal jaworowski", place: 2 },
+      { id: "new", nameKey: "michal jaworowski", place: 2 },
+      { id: "gone", nameKey: "ktos inny", place: 1 },
+    ],
+    [{ nameKey: "michal jaworowski", place: 2 }]
+  );
+
+  assert.deepEqual(stale, ["new", "gone"]);
 });
 
 test("zawody z różnych dni zostają osobno", () => {

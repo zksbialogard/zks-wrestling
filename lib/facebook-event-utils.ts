@@ -130,6 +130,26 @@ export function datesWithinRange(
   return diffDays <= maxDays;
 }
 
+export function selectStaleResultIds(
+  existing: Array<{ id: string; nameKey: string; place?: number | null }>,
+  wanted: Array<{ nameKey: string; place?: number | null }>
+) {
+  const wantedKeys = new Set(wanted.map((row) => `${row.nameKey}::${row.place ?? ""}`));
+  const seen = new Set<string>();
+  const stale: string[] = [];
+
+  for (const row of existing) {
+    const key = `${row.nameKey}::${row.place ?? ""}`;
+    if (!wantedKeys.has(key) || seen.has(key)) {
+      stale.push(row.id);
+      continue;
+    }
+    seen.add(key);
+  }
+
+  return stale;
+}
+
 export function absorbSeedShadows(events: FacebookEventResults[]) {
   const absorbed: FacebookEventResults[] = [];
 

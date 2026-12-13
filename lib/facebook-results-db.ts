@@ -2,6 +2,7 @@ import { groupFacebookEvents, buildSemanticResultKey } from "./facebook-results-
 import {
   buildFacebookEventGroupKey,
   isSameCompetitionEvent,
+  selectStaleResultIds,
 } from "./facebook-event-utils";
 import {
   normalizeAthleteNameFromFacebook,
@@ -79,13 +80,28 @@ export async function upsertFacebookResults(rows: FacebookResultInput[]) {
     if (!existingId) {
       const { data: samePost } = await supabase
         .from("facebook_competition_results")
-        .select("id")
+        .select("id,athlete_name")
         .eq("facebook_post_id", payload.facebook_post_id)
-        .eq("athlete_name", payload.athlete_name)
-        .eq("place", payload.place)
-        .limit(1);
+        .eq("place", payload.place);
 
-      existingId = samePost?.[0]?.id;
+      const sameAthlete = (samePost || []).filter(
+        (row) =>
+          normalizeAthleteNameKey(row.athlete_name) ===
+          normalizeAthleteNameKey(payload.athlete_name)
+      );
+      existingId = sameAthlete[0]?.id;
+      const duplicateIds = sameAthlete.slice(1).map((row) => row.id);
+
+      if (duplicateIds.length) {
+        const { error: duplicateError } = await supabase
+          .from("facebook_competition_results")
+          .delete()
+          .in("id", duplicateIds);
+
+        if (duplicateError) {
+          throw new Error(duplicateError.message);
+        }
+      }
     }
 
     if (!existingId && payload.event_date) {
@@ -144,7 +160,53 @@ export async function upsertFacebookResults(rows: FacebookResultInput[]) {
     inserted += 1;
   }
 
+  await deleteStalePostRows(rows);
+
   return { inserted, skipped };
+}
+
+async function deleteStalePostRows(rows: FacebookResultInput[]) {
+  const supabase = createSupabaseAdmin();
+  const postIds = [
+    ...new Set(rows.map((row) => row.facebook_post_id).filter((id) => /^\d+$/.test(id))),
+  ];
+
+  for (const postId of postIds) {
+    const wanted = rows
+      .filter((row) => row.facebook_post_id === postId)
+      .map((row) => ({
+        nameKey: normalizeAthleteNameKey(row.athlete_name),
+        place: row.place,
+      }));
+    const { data, error } = await supabase
+      .from("facebook_competition_results")
+      .select("id,athlete_name,place")
+      .eq("facebook_post_id", postId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    const staleIds = selectStaleResultIds(
+      (data || []).map((row) => ({
+        id: row.id,
+        nameKey: normalizeAthleteNameKey(row.athlete_name),
+        place: row.place,
+      })),
+      wanted
+    );
+
+    if (!staleIds.length) continue;
+
+    const { error: deleteError } = await supabase
+      .from("facebook_competition_results")
+      .delete()
+      .in("id", staleIds);
+
+    if (deleteError) {
+      throw new Error(deleteError.message);
+    }
+  }
 }
 
 function seasonDateRange(year: number) {
