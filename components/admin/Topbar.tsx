@@ -11,7 +11,7 @@ type TopbarProps = {
 
 export default function Topbar({ onLogout }: TopbarProps) {
   return (
-    <header className="flex h-16 items-center justify-between border-b border-zks-gold-mid/15 bg-zks-black/95 px-4 backdrop-blur-xl sm:h-20 sm:px-8">
+    <header className="relative z-30 flex h-16 items-center justify-between border-b border-zks-gold-mid/15 bg-zks-black/95 px-4 backdrop-blur-xl sm:h-20 sm:px-8">
       <div className="min-w-0">
         <h1 className="font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white sm:text-2xl">
           Panel admina

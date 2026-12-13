@@ -13,12 +13,14 @@ import {
 import { toast } from "sonner";
 
 import { loginAsGuest } from "@/lib/guest-auth";
+import PanelMark from "./PanelMark";
 import { getPanelButtonLabel, hasModeratorPanelAccess, hasParentPanelAccess } from "@/lib/panel-routes";
 import { canAccessPanel, getRoleLabel, isGuestRole } from "@/lib/user-roles";
 
 type TileLinkProps = {
   href: string;
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  mark?: React.ReactNode;
   title: string;
   subtitle: string;
   variant?: "gold" | "outline" | "danger";
@@ -29,6 +31,7 @@ type TileLinkProps = {
 function AuthTile({
   href,
   icon: Icon,
+  mark,
   title,
   subtitle,
   variant = "outline",
@@ -53,11 +56,15 @@ function AuthTile({
       onClick={onClick}
       className={`zks-card group flex flex-col items-center gap-2.5 text-center transition ${cardHover} ${className}`}
     >
-      <div
-        className={`flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] transition group-hover:scale-105 ${iconWrap}`}
-      >
-        <Icon className="h-5 w-5" />
-      </div>
+      {mark ? (
+        <span className="transition group-hover:scale-105">{mark}</span>
+      ) : Icon ? (
+        <div
+          className={`flex h-12 w-12 items-center justify-center rounded-xl border-[1.5px] transition group-hover:scale-105 ${iconWrap}`}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+      ) : null}
       <div>
         <p className="font-[family-name:var(--font-heading)] text-sm font-bold uppercase tracking-wide text-white">
           {title}
@@ -204,7 +211,7 @@ export function LoggedInAuthTiles({
         <div className="grid gap-3">
           <AuthTile
             href="/panel-rodzica"
-            icon={LayoutDashboard}
+            mark={<PanelMark size="lg" />}
             title="Mój Panel"
             subtitle="Panel rodzica"
             variant="gold"
@@ -233,7 +240,7 @@ export function LoggedInAuthTiles({
           {showPanel ? (
             <AuthTile
               href={panelHref}
-              icon={LayoutDashboard}
+              mark={<PanelMark size="lg" />}
               title={panelButtonLabel}
               subtitle={panelLabel}
               variant="gold"

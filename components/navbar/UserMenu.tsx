@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { LayoutDashboard, LogOut } from "lucide-react";
 
+import PanelMark from "./PanelMark";
+
 import { useAuth } from "@/components/auth/AuthProvider";
 import { GuestAuthTiles } from "./AuthTiles";
 import { getPanelButtonLabel, hasModeratorPanelAccess, hasParentPanelAccess } from "@/lib/panel-routes";
@@ -34,9 +36,9 @@ export default function UserMenu({ onLogout }: UserMenuProps) {
         <>
           <Link
             href="/panel-rodzica"
-            className="zks-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs"
+            className="zks-btn-primary inline-flex min-h-[44px] items-center gap-2.5 px-4 py-2 text-xs"
           >
-            <LayoutDashboard className="h-4 w-4" />
+            <PanelMark />
             Mój Panel
           </Link>
           <Link
@@ -50,9 +52,9 @@ export default function UserMenu({ onLogout }: UserMenuProps) {
       ) : showPanel ? (
         <Link
           href={panelHref}
-          className="zks-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-xs"
+          className="zks-btn-primary inline-flex min-h-[44px] items-center gap-2.5 px-4 py-2 text-xs"
         >
-          <LayoutDashboard className="h-4 w-4" />
+          <PanelMark />
           {getPanelButtonLabel(profile.rola)}
         </Link>
       ) : null}
