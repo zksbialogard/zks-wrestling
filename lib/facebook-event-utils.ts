@@ -1,3 +1,4 @@
+import { normalizeAthleteNameKey } from "./athlete-name-utils";
 import type { FacebookEventResults } from "./facebook-results-types";
 
 export function normalizeFacebookEventTitle(title: string) {
@@ -128,6 +129,26 @@ export function datesWithinRange(
 
   const diffDays = Math.abs(leftTime - rightTime) / (1000 * 60 * 60 * 24);
   return diffDays <= maxDays;
+}
+
+function isProseEventTitle(title: string) {
+  return (
+    title.length > 90 ||
+    /braliśmy|za nami|wieści|świetne wieści|udział wzię/i.test(title)
+  );
+}
+
+export function dropProseDuplicateEvents(events: FacebookEventResults[]) {
+  return events.filter((event) => {
+    if (!isProseEventTitle(event.event_title)) return true;
+
+    const names = new Set(event.results.map((row) => normalizeAthleteNameKey(row.athlete_name)));
+    return !events.some((other) => {
+      if (other === event || isProseEventTitle(other.event_title)) return false;
+      if (!datesWithinRange(event.event_date, other.event_date, 1)) return false;
+      return other.results.some((row) => names.has(normalizeAthleteNameKey(row.athlete_name)));
+    });
+  });
 }
 
 export function selectStaleResultIds(

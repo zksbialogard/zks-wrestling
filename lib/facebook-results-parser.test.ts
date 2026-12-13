@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { absorbSeedShadows, isSameCompetitionEvent, selectStaleResultIds } from "./facebook-event-utils";
+import {
+  absorbSeedShadows,
+  dropProseDuplicateEvents,
+  isSameCompetitionEvent,
+  selectStaleResultIds,
+} from "./facebook-event-utils";
 import type { FacebookEventResults } from "./facebook-results-types";
 import { parsePostsFromHtml } from "./facebook-public-feed";
 import {
@@ -157,6 +162,52 @@ test("medal z emotikoną w zdaniu trafia na listę", () => {
   assert.equal(klus[0]?.athlete_name, "Mateusz Klus");
   assert.equal(klus[0]?.place, 3);
   assert.equal(klus[0]?.weight_class, "80");
+});
+
+test("medal w długim zdaniu dostaje nazwę mistrzostw", () => {
+  assert.equal(
+    extractEventTitle(
+      "Świetne wieści przybywają do nas z odbywających się właśnie w dalekim Kraśniku Międzynarodowych Mistrzostw Polski, gdzie nasz zawodnik Klus Mateusz wywalczył medal"
+    ),
+    "Międzynarodowych Mistrzostw Polski"
+  );
+});
+
+test("opis weekendu znika, gdy obok jest już krótka nazwa tych samych zawodów", () => {
+  const athlete = {
+    id: "1",
+    location: "",
+    athlete_name: "Wiwiana Wyżlic",
+    weight_class: "",
+    style: "",
+    year: 2026,
+    published: true,
+    place: 2,
+    event_date: "2026-11-21",
+  };
+  const events: FacebookEventResults[] = [
+    {
+      facebook_post_id: "old",
+      event_title:
+        "Kolejny sportowy weekend z zapasami za nami . Tym razem braliśmy udział w bardzo mocnym Międzynarodowym Turnieju w Osielsku.",
+      event_date: "2026-11-21",
+      location: "Osielsku",
+      results: [{ ...athlete, facebook_post_id: "old", event_title: "stary opis" }],
+    },
+    {
+      facebook_post_id: "new",
+      event_title: "XI Ogólnopolski Turniej Dzieci i Młodzików",
+      event_date: "2026-11-21",
+      location: "Osielsku",
+      results: [{ ...athlete, id: "2", facebook_post_id: "new", event_title: "XI Ogólnopolski Turniej Dzieci i Młodzików" }],
+    },
+  ];
+
+  const visible = dropProseDuplicateEvents(events);
+  assert.deepEqual(
+    visible.map((event) => event.event_title),
+    ["XI Ogólnopolski Turniej Dzieci i Młodzików"]
+  );
 });
 
 test("tytuł turnieju bierze krótką linię, nie opis weekendu", () => {

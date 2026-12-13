@@ -165,13 +165,10 @@ export function extractEventTitle(message: string) {
     candidates.push(openName);
   }
 
-  const phrase =
-    /((?:[IVXLC]{1,6}\s+)?(?:Międzywojewódzk\w+\s+|Międzynarodow\w+\s+|Ogólnopolsk\w+\s+|Wojewódzk\w+\s+|Otwart\w+\s+)?(?:Mistrzostw\w+|Turniej\w*|Puchar\w*|Memoriał\w*|Olimpiad\w+|Gala\s+Zapas\w*))(?:\s+[A-ZĄĆĘŁŃÓŚŹŻ0-9][\p{L}0-9.]*){0,10}/gu;
-
-  for (const match of message.matchAll(phrase)) {
-    const cleaned = cleanEventTitle(match[0]);
-    if (cleaned.length >= 8 && cleaned.length <= 110 && !TITLE_NOISE.test(cleaned)) {
-      candidates.push(cleaned);
+  for (const line of lines) {
+    const phrase = eventPhrase(line);
+    if (phrase.length >= 8 && phrase.length <= 110 && !TITLE_NOISE.test(phrase)) {
+      candidates.push(phrase);
     }
   }
 
@@ -203,6 +200,40 @@ function extractOpenName(message: string) {
   }
 
   return words.length ? `${words.join(" ")} Open` : "";
+}
+
+function eventPhrase(line: string) {
+  const words = cleanEventTitle(line).split(/\s+/).filter(Boolean);
+  const index = words.findIndex((word) =>
+    /^(mistrzostw|turniej|puchar|memoriał|memorial|olimpiad)/i.test(word.replace(/[^\p{L}]/gu, ""))
+  );
+  if (index < 0) return "";
+
+  let from = index;
+  for (let cursor = index - 1; cursor >= Math.max(0, index - 4); cursor -= 1) {
+    const word = words[cursor].replace(/[^\p{L}]/gu, "");
+    if (
+      /^[IVXLC]+$/i.test(word) ||
+      /^(międzynarodow|miedzynarodow|ogólnopolsk|ogolnopolsk|międzywojewódz|miedzywojewodz|wojewódz|wojewodz|otwart)/i.test(
+        word
+      )
+    ) {
+      from = cursor;
+      continue;
+    }
+    break;
+  }
+
+  const tail: string[] = [];
+  for (let cursor = index + 1; cursor < words.length && tail.length < 6; cursor += 1) {
+    const plain = words[cursor].replace(/[^\p{L}]/gu, "");
+    if (TITLE_NOISE.test(plain) || /^(gdzie|który|która|które|za|nasz|nasza|nasze)$/i.test(plain)) {
+      break;
+    }
+    tail.push(words[cursor].replace(/[.,]+$/g, ""));
+  }
+
+  return [...words.slice(from, index + 1), ...tail].join(" ").replace(/[.,]+$/g, "");
 }
 
 function cleanEventTitle(value: string) {
