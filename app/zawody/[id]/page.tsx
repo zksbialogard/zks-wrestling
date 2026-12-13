@@ -28,10 +28,12 @@ import {
   normalizeRegistrationStatus,
 } from "@/lib/registration-types";
 import {
+  fetchMyRegistrations,
   fetchRegistrationsForEvent,
   submitRegistration,
   type RegistrationItem,
 } from "@/lib/registrations-client";
+import { suggestedSignupWeight } from "@/lib/signup-weight";
 import { eventBackHref, registrationBulkMessage } from "@/lib/event-signup";
 import { canRegisterForEvents, isGuestRole } from "@/lib/user-roles";
 
@@ -56,6 +58,7 @@ export default function ZgloszenieNaZawodyPage() {
   const [loadingChildren, setLoadingChildren] = useState(true);
   const [registeringId, setRegisteringId] = useState<string | null>(null);
   const [bulkRegistering, setBulkRegistering] = useState(false);
+  const [weights, setWeights] = useState<Record<string, string>>({});
 
   const isGuest = isGuestRole(profile?.rola);
   const canRegisterChildren = canRegisterForEvents(profile?.rola);
@@ -98,7 +101,10 @@ export default function ZgloszenieNaZawodyPage() {
     try {
       setLoadingChildren(true);
 
-      const list = await loadChildrenForParent(db, uid);
+      const [list, history] = await Promise.all([
+        loadChildrenForParent(db, uid),
+        fetchMyRegistrations().catch(() => [] as RegistrationItem[]),
+      ]);
 
       const data = list.map((item) => ({
         id: item.id,
@@ -112,6 +118,24 @@ export default function ZgloszenieNaZawodyPage() {
       }));
 
       setChildren(data);
+      setWeights((current) => {
+        const next = { ...current };
+
+        for (const child of data) {
+          if (next[child.id] !== undefined) {
+            continue;
+          }
+
+          next[child.id] = suggestedSignupWeight(
+            child.kategoriaWagowa,
+            history
+              .filter((item) => item.child_id === child.id)
+              .map((item) => ({ weight: item.child_weight, at: item.created_at }))
+          );
+        }
+
+        return next;
+      });
     } catch (error) {
       console.error(error);
       toast.error("Nie udało się pobrać listy dzieci.");
@@ -149,7 +173,7 @@ export default function ZgloszenieNaZawodyPage() {
 
     try {
       setRegisteringId(child.id);
-      await submitRegistration(eventId, child.id);
+      await submitRegistration(eventId, child.id, weights[child.id]);
       await loadRegistrations();
       toast.success(`${child.imie} ${child.nazwisko} zgłoszone na „${event.title}”.`);
     } catch (error) {
@@ -168,11 +192,9 @@ export default function ZgloszenieNaZawodyPage() {
       return;
     }
 
-    const childIds = children
-      .filter((child) => !getChildRegistration(child.id))
-      .map((child) => child.id);
+    const pending = children.filter((child) => !getChildRegistration(child.id));
 
-    if (!childIds.length) {
+    if (!pending.length) {
       return;
     }
 
@@ -185,8 +207,8 @@ export default function ZgloszenieNaZawodyPage() {
       setBulkRegistering(true);
       let successCount = 0;
 
-      for (const childId of childIds) {
-        await submitRegistration(eventId, childId);
+      for (const child of pending) {
+        await submitRegistration(eventId, child.id, weights[child.id]);
         successCount += 1;
       }
 
@@ -371,9 +393,29 @@ export default function ZgloszenieNaZawodyPage() {
                       <dt>Płeć</dt>
                       <dd className="text-zks-text">{child.plec}</dd>
                     </div>
-                    <div className="flex justify-between gap-4">
+                    <div className="flex items-center justify-between gap-4">
                       <dt>Kategoria wagowa</dt>
-                      <dd className="text-zks-text">{child.kategoriaWagowa} kg</dd>
+                      <dd className="text-zks-text">
+                        {existing ? (
+                          `${existing.child_weight || child.kategoriaWagowa} kg`
+                        ) : (
+                          <span className="inline-flex items-center gap-2">
+                            <input
+                              value={weights[child.id] ?? child.kategoriaWagowa}
+                              onChange={(event) =>
+                                setWeights((current) => ({
+                                  ...current,
+                                  [child.id]: event.target.value,
+                                }))
+                              }
+                              inputMode="decimal"
+                              aria-label={`Waga ${child.imie} ${child.nazwisko}`}
+                              className="w-20 rounded-lg border border-zks-gold-mid/30 bg-zks-black px-2 py-1 text-right text-sm text-white outline-none focus:border-zks-gold-bright"
+                            />
+                            kg
+                          </span>
+                        )}
+                      </dd>
                     </div>
                   </dl>
 

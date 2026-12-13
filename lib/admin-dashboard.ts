@@ -11,9 +11,11 @@ import type { Event } from "./events";
 import { getEvents } from "./events-server";
 import { getAppVisitStats } from "./app-visit-stats";
 import {
+  formatMembershipAmount,
   hasPendingParentPaymentReport,
   membershipDefaultPeriodMonth,
 } from "./membership-fee-types";
+import { membershipPaymentMethodLabel } from "./membership-payment-config";
 import { listUnpaidMembershipFees } from "./membership-fees-db";
 import { listAllRegistrations } from "./registrations-db";
 import { isOnStartList } from "./registration-types";
@@ -54,6 +56,12 @@ export type AdminDashboardStats = {
   upcomingEventCount: number;
   pendingRegistrationCount: number;
   reportedFeeCount: number;
+  reportedFees: {
+    id: string;
+    name: string;
+    amountLabel: string;
+    methodLabel: string;
+  }[];
   upcomingEvents: AdminDashboardEvent[];
 };
 
@@ -112,9 +120,15 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
   const upcomingEventCount = events.filter((event) => isEventStillListed(event)).length;
 
   const periodMonth = membershipDefaultPeriodMonth();
-  const reportedFeeCount = unpaidFees.filter(
-    (fee) => fee.period_month === periodMonth && hasPendingParentPaymentReport(fee)
-  ).length;
+  const reportedFees = unpaidFees
+    .filter((fee) => fee.period_month === periodMonth && hasPendingParentPaymentReport(fee))
+    .map((fee) => ({
+      id: fee.id,
+      name: `${fee.child_name} ${fee.child_surname}`.trim(),
+      amountLabel: formatMembershipAmount(fee.amount_grosze),
+      methodLabel: membershipPaymentMethodLabel(fee.parent_reported_method),
+    }));
+  const reportedFeeCount = reportedFees.length;
   const pendingRegistrationCount = 0;
 
   return {
@@ -126,6 +140,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats> {
     upcomingEventCount,
     pendingRegistrationCount,
     reportedFeeCount,
+    reportedFees,
     upcomingEvents: buildEventSummaries(events, registrations),
   };
 }

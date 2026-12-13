@@ -25,6 +25,7 @@ import { isTrainingGroupId, type TrainingGroupId } from "@/lib/training-groups";
 
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
 import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
+import LatestResultCard from "@/components/results/LatestResultCard";
 import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 
 type DashboardStats = {
@@ -47,6 +48,7 @@ export default function DashboardGrid() {
     nextEvent: null,
   });
   const [trainingOverview, setTrainingOverview] = useState<ParentTrainingOverview | null>(null);
+  const [childNames, setChildNames] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -133,9 +135,11 @@ export default function DashboardGrid() {
           : null,
       });
       setTrainingOverview(buildParentTrainingOverview(children, exceptionsByGroup));
+      setChildNames(children.map((child) => `${child.imie} ${child.nazwisko}`.trim()));
     } catch {
       setStats({ unpaidMembershipFees: 0, nextEvent: null });
       setTrainingOverview(null);
+      setChildNames([]);
     } finally {
       setLoading(false);
     }
@@ -162,6 +166,7 @@ export default function DashboardGrid() {
         <PanelLoadingState label="Ładowanie podsumowania..." />
       ) : (
         <div className="flex flex-col gap-3">
+          <LatestResultCard names={childNames} />
           {rows.map((row) => (
             <Link
               key={row.id}

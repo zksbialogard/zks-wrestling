@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 
@@ -9,12 +10,14 @@ type AdminSectionHubProps = {
   title: string;
   description: string;
   items: AdminSectionLink[];
+  extra?: ReactNode;
 };
 
-export default function AdminSectionHub({ title, description, items }: AdminSectionHubProps) {
+export default function AdminSectionHub({ title, description, items, extra }: AdminSectionHubProps) {
   return (
     <PanelPage>
       <AdminPageHeader title={title} description={description} />
+      {extra}
 
       <div className="grid gap-4 md:grid-cols-2">
         {items.map((item) => {

@@ -14,6 +14,7 @@ import {
   sendAdminParentNotification,
   type AdminParentItem,
 } from "@/lib/parents-admin-client";
+import { phoneCallHref } from "@/lib/people-directory";
 import { ROLE_LABELS, USER_ROLES, getRoleLabel } from "@/lib/user-roles";
 import { updateUserRoleAsAdmin } from "@/lib/users-admin-client";
 
@@ -240,7 +241,19 @@ export default function AdminUzytkownicyPage() {
                     <span className="block font-medium text-white">{parentDisplayName(parent)}</span>
                     <span className="block text-xs text-zks-text-muted">
                       {parent.email || "brak e-maila"}
-                      {parent.telefon ? ` · ${parent.telefon}` : ""}
+                      {phoneCallHref(parent.telefon) ? (
+                        <>
+                          {" · "}
+                          <a
+                            href={phoneCallHref(parent.telefon) || undefined}
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={(event) => event.stopPropagation()}
+                            className="text-zks-gold-bright"
+                          >
+                            {parent.telefon}
+                          </a>
+                        </>
+                      ) : null}
                     </span>
                   </span>
                 </label>
@@ -279,7 +292,16 @@ export default function AdminUzytkownicyPage() {
 
               <div className="mt-3 space-y-1 text-sm text-zks-text">
                 <p>Email: {userItem.email || "-"}</p>
-                <p>Telefon: {userItem.telefon || "-"}</p>
+                <p>
+                  Telefon:{" "}
+                  {phoneCallHref(userItem.telefon) ? (
+                    <a href={phoneCallHref(userItem.telefon) || undefined} className="text-zks-gold-bright">
+                      {userItem.telefon}
+                    </a>
+                  ) : (
+                    "-"
+                  )}
+                </p>
                 {userItem.uid && (
                   <p className="break-all text-xs text-zks-text-muted">UID: {userItem.uid}</p>
                 )}

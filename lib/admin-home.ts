@@ -15,6 +15,17 @@ export type AdminHomeNextEvent = {
   onListCount: number;
 };
 
+export type ReportedFeePreview = {
+  id: string;
+  name: string;
+  amountLabel: string;
+  methodLabel: string;
+};
+
+export function reportedFeePreviewLine(fee: ReportedFeePreview) {
+  return `${fee.name} · ${fee.amountLabel} · ${fee.methodLabel}`;
+}
+
 function reportedFeeTitle(count: number) {
   if (count === 1) {
     return "1 wpłata czeka na potwierdzenie";

@@ -46,12 +46,12 @@ export async function fetchRegistrationsForEvent(eventId: string) {
   return result.registrations as RegistrationItem[];
 }
 
-export async function submitRegistration(eventId: string, childId: string) {
+export async function submitRegistration(eventId: string, childId: string, childWeight?: string) {
   const headers = await getAuthHeader();
   const response = await fetch("/api/registrations", {
     method: "POST",
     headers,
-    body: JSON.stringify({ eventId, childId }),
+    body: JSON.stringify({ eventId, childId, childWeight }),
   });
 
   const result = await response.json();

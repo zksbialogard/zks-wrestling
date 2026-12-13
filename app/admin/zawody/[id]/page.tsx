@@ -19,7 +19,7 @@ import {
   updateAdminRegistrationStatus,
   type RegistrationItem,
 } from "@/lib/registrations-client";
-import { exportStartListToExcel } from "@/lib/start-list-export";
+import { buildStartListMessage, exportStartListToExcel, shareStartListMessage } from "@/lib/start-list-export";
 
 export default function AdminEventRegistrationsPage() {
   const params = useParams();
@@ -90,6 +90,20 @@ export default function AdminEventRegistrationsPage() {
     toast.success(`Pobrano listę startową (${result.count} zawodników).`);
   };
 
+  const shareList = async () => {
+    const text = buildStartListMessage(event?.title || "Zawody", registrations);
+    const result = await shareStartListMessage(text);
+
+    if (!result.ok) {
+      if (result.reason) {
+        toast.warning(result.reason);
+      }
+      return;
+    }
+
+    toast.success(result.copied ? "Lista skopiowana. Wklej ją w wiadomości." : "Lista gotowa do wysłania.");
+  };
+
   const eventForNotify: EventItem | null = event
     ? {
         id: event.id,
@@ -128,6 +142,9 @@ export default function AdminEventRegistrationsPage() {
         </button>
         <button type="button" onClick={exportToExcel} className="zks-btn-primary px-4 py-2 text-xs">
           Lista startowa (Excel)
+        </button>
+        <button type="button" onClick={() => void shareList()} className="zks-btn-outline px-4 py-2 text-xs">
+          Wyślij listę
         </button>
         <button
           type="button"

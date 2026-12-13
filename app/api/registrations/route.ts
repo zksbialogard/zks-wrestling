@@ -62,6 +62,7 @@ export async function POST(request: Request) {
       eventId: String(body.eventId),
       childId: String(body.childId),
       parentUid: user.uid,
+      childWeight: typeof body.childWeight === "string" ? body.childWeight : undefined,
     });
 
     return NextResponse.json({ ok: true, registration });

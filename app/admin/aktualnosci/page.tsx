@@ -4,12 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Loader2, Trash2 } from "lucide-react";
 
-import Link from "next/link";
-
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
 import NewsImagesPicker from "@/components/admin/NewsImagesPicker";
 import AuthField from "@/components/auth/AuthField";
-import { useAuth } from "@/components/auth/AuthProvider";
 import { clubPostResultMessage } from "@/lib/club-post";
 import {
   createNews,
@@ -21,7 +18,6 @@ import {
 } from "@/lib/news";
 import { saveVideoToFirestore } from "@/lib/video-admin";
 import { parseYoutubeVideoId, youtubePosterUrl } from "@/lib/video-utils";
-import { isAdminRole } from "@/lib/user-roles";
 
 export default function AdminAktualnosciPage() {
   const [title, setTitle] = useState("");
@@ -29,7 +25,6 @@ export default function AdminAktualnosciPage() {
   const [notifyParents, setNotifyParents] = useState(true);
   const [youtubeUrl, setYoutubeUrl] = useState("");
   const [images, setImages] = useState<NewsImage[]>([]);
-  const { profile } = useAuth();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -275,20 +270,6 @@ export default function AdminAktualnosciPage() {
           ))}
         </div>
       )}
-
-      <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-zks-text-muted">
-        <Link href="/admin/galeria" className="hover:text-zks-gold-bright">
-          Osobne zdjęcia
-        </Link>
-        <Link href="/admin/wideo" className="hover:text-zks-gold-bright">
-          Archiwum filmów
-        </Link>
-        {isAdminRole(profile?.rola) ? (
-          <Link href="/admin/szablony" className="hover:text-zks-gold-bright">
-            Szablony automatyczne
-          </Link>
-        ) : null}
-      </div>
     </>
   );
 }

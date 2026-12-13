@@ -51,6 +51,51 @@ export function buildStartListRows(
     }));
 }
 
+export function buildStartListMessage(
+  title: string,
+  registrations: Pick<
+    RegistrationRecord,
+    "child_name" | "child_surname" | "child_weight" | "status"
+  >[]
+) {
+  const lines = buildStartListRows(
+    registrations.map((item) => ({
+      ...item,
+      child_birth_year: "",
+    }))
+  ).map((row) => `• ${row["Imię i Nazwisko"]}${row["Kat. wagowa"] ? ` — ${row["Kat. wagowa"]}` : ""}`);
+
+  if (!lines.length) {
+    return "";
+  }
+
+  return [`Lista startowa: ${title}`, ...lines].join("\n");
+}
+
+export async function shareStartListMessage(text: string) {
+  if (!text.trim()) {
+    return { ok: false as const, reason: "Lista startowa jest pusta." };
+  }
+
+  if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+    try {
+      await navigator.share({ text });
+      return { ok: true as const, copied: false };
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return { ok: false as const, reason: "" };
+      }
+    }
+  }
+
+  if (typeof navigator !== "undefined" && navigator.clipboard) {
+    await navigator.clipboard.writeText(text);
+    return { ok: true as const, copied: true };
+  }
+
+  return { ok: false as const, reason: "Nie udało się wysłać listy." };
+}
+
 export function exportStartListToExcel(
   registrations: Pick<
     RegistrationRecord,

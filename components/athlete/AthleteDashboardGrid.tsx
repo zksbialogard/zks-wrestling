@@ -8,6 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
 import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
+import LatestResultCard from "@/components/results/LatestResultCard";
 import { fetchEvents } from "@/lib/events";
 import { formatEventDateRange, isEventStillListed } from "@/lib/event-utils";
 import {
@@ -90,6 +91,9 @@ export default function AthleteDashboardGrid() {
         <PanelLoadingState label="Ładowanie podsumowania..." />
       ) : (
         <div className="flex flex-col gap-3">
+          <LatestResultCard
+            names={[`${profile?.imie || ""} ${profile?.nazwisko || ""}`.trim()]}
+          />
           <Link
             href="/panel-zawodnika/plan"
             className="zks-card zks-card-pad block transition hover:border-zks-gold-mid/50"

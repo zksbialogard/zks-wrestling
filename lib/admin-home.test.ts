@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { buildAdminHomeRows } from "./admin-home";
+import { buildAdminHomeRows, reportedFeePreviewLine } from "./admin-home";
 
 test("pulpit prowadzi do listy najbliższych zawodów", () => {
   const [event] = buildAdminHomeRows({
@@ -35,4 +35,16 @@ test("zgłoszone wpłaty wymagają potwierdzenia", () => {
   assert.equal(rows[1]?.attention, true);
   assert.equal(rows[1]?.href, "/admin/skladki");
   assert.equal(rows[1]?.title.includes("150"), false);
+});
+
+test("zgłoszona wpłata na pulpicie ma imię, kwotę i sposób", () => {
+  assert.equal(
+    reportedFeePreviewLine({
+      id: "fee-1",
+      name: "Anna Nowak",
+      amountLabel: "150 zł",
+      methodLabel: "BLIK",
+    }),
+    "Anna Nowak · 150 zł · BLIK"
+  );
 });

@@ -8,13 +8,14 @@ import {
   CalendarDays,
   FileSpreadsheet,
   MapPin,
+  Send,
   Pencil,
   Trash2,
 } from "lucide-react";
 
 import { deleteEvent } from "@/lib/events";
 import { fetchAdminRegistrations } from "@/lib/registrations-client";
-import { exportStartListToExcel } from "@/lib/start-list-export";
+import { buildStartListMessage, exportStartListToExcel, shareStartListMessage } from "@/lib/start-list-export";
 import { getEventRegistrationStatus } from "@/lib/event-utils";
 import EventStatusBadge from "./EventStatusBadge";
 
@@ -88,6 +89,25 @@ export default function EventRow({
     }
   };
 
+  const shareStartList = async () => {
+    try {
+      const registrations = await fetchAdminRegistrations(event.id);
+      const text = buildStartListMessage(event.title, registrations);
+      const result = await shareStartListMessage(text);
+
+      if (!result.ok) {
+        if (result.reason) {
+          toast.warning(result.reason);
+        }
+        return;
+      }
+
+      toast.success(result.copied ? "Lista skopiowana. Wklej ją w wiadomości." : "Lista gotowa do wysłania.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się wysłać listy.");
+    }
+  };
+
   return (
     <div className="zks-card p-5 transition hover:border-zks-gold-mid/40 sm:p-6">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -134,6 +154,14 @@ export default function EventRow({
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 Excel
+              </button>
+              <button
+                type="button"
+                onClick={shareStartList}
+                className="zks-btn-outline inline-flex items-center gap-2 px-4 py-2 text-xs"
+              >
+                <Send className="h-4 w-4" />
+                Wyślij listę
               </button>
             </>
           ) : null}

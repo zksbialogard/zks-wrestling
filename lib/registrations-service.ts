@@ -18,6 +18,7 @@ export async function submitRegistration(input: {
   eventId: string;
   childId: string;
   parentUid: string;
+  childWeight?: string;
 }) {
   const child = await getChildForParent(input.childId, input.parentUid);
 
@@ -56,7 +57,7 @@ export async function submitRegistration(input: {
     child_surname: child.nazwisko,
     child_birth_year: child.rokUrodzenia,
     child_gender: child.plec,
-    child_weight: child.kategoriaWagowa,
+    child_weight: input.childWeight?.trim() || child.kategoriaWagowa,
     parent_phone: parentPhone || null,
   });
 
