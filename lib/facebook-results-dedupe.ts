@@ -1,5 +1,6 @@
 import {
   absorbSeedShadows,
+  absorbThinDuplicates,
   buildFacebookEventGroupKey,
   dropProseDuplicateEvents,
   extractEventSignature,
@@ -90,7 +91,9 @@ function mergeEventGroups(events: FacebookEventResults[]): FacebookEventResults[
     existing.news_post_id = existing.news_post_id || event.news_post_id || null;
   }
 
-  return dropProseDuplicateEvents(absorbSeedShadows(Array.from(grouped.values())))
+  return absorbThinDuplicates(
+    dropProseDuplicateEvents(absorbSeedShadows(Array.from(grouped.values())))
+  )
     .map((group) => ({
       ...group,
       results: dedupeResultsInEvent(group.results),

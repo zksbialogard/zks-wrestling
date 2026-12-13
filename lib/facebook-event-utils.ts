@@ -138,6 +138,30 @@ function isProseEventTitle(title: string) {
   );
 }
 
+export function absorbThinDuplicates(events: FacebookEventResults[]) {
+  const kept: FacebookEventResults[] = [];
+  const sorted = [...events].sort((left, right) => right.results.length - left.results.length);
+
+  for (const event of sorted) {
+    const host = kept.find((item) => {
+      if (extractEventSignature(item.event_title) !== extractEventSignature(event.event_title)) {
+        return false;
+      }
+      if (!datesWithinRange(item.event_date, event.event_date, 1)) return false;
+      return event.results.length <= 2 && item.results.length >= event.results.length + 3;
+    });
+
+    if (!host) {
+      kept.push({ ...event, results: [...event.results] });
+      continue;
+    }
+
+    host.results.push(...event.results);
+  }
+
+  return kept;
+}
+
 export function dropProseDuplicateEvents(events: FacebookEventResults[]) {
   return events.filter((event) => {
     if (!isProseEventTitle(event.event_title)) return true;

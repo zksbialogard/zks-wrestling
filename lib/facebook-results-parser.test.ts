@@ -3,6 +3,7 @@ import { test } from "node:test";
 
 import {
   absorbSeedShadows,
+  absorbThinDuplicates,
   dropProseDuplicateEvents,
   isSameCompetitionEvent,
   selectStaleResultIds,
@@ -171,6 +172,52 @@ test("medal w długim zdaniu dostaje nazwę mistrzostw", () => {
     ),
     "Międzynarodowych Mistrzostw Polski"
   );
+});
+
+test("krótka lista nie dubluje pełnego turnieju z sąsiedniego dnia", () => {
+  const row = {
+    id: "1",
+    location: "Świeciu",
+    weight_class: "",
+    style: "",
+    year: 2026,
+    published: true,
+    facebook_post_id: "full",
+    event_title: "Międzynarodowy Turniej EuroCup w Świeciu",
+  };
+  const events: FacebookEventResults[] = [
+    {
+      facebook_post_id: "full",
+      event_title: "Międzynarodowy Turniej EuroCup w Świeciu",
+      event_date: "2026-10-11",
+      location: "Świeciu",
+      results: [1, 2, 3, 4].map((place) => ({
+        ...row,
+        id: String(place),
+        athlete_name: `Zawodnik ${place}`,
+        place,
+        event_date: "2026-10-11",
+      })),
+    },
+    {
+      facebook_post_id: "thin",
+      event_title: "Międzynarodowy Turniej EuroCup w Świeciu",
+      event_date: "2026-10-10",
+      location: "Świeciu",
+      results: [
+        {
+          ...row,
+          id: "alan",
+          facebook_post_id: "thin",
+          athlete_name: "Alan Marchocki",
+          place: 5,
+          event_date: "2026-10-10",
+        },
+      ],
+    },
+  ];
+
+  assert.equal(absorbThinDuplicates(events).length, 1);
 });
 
 test("opis weekendu znika, gdy obok jest już krótka nazwa tych samych zawodów", () => {
