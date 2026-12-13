@@ -17,6 +17,7 @@ import {
   extractLocation,
   extractYearFromPost,
   isResultPost,
+  competitionScheduleFromMessage,
   postPublishedDate,
   parseResultsFromMessage,
 } from "./facebook-results-parser";
@@ -262,9 +263,24 @@ function dedupeRows(seedRows: FacebookResultInput[], postRows: FacebookResultInp
   return Array.from(unique.values());
 }
 
+export function competitionSchedulesFromPosts(posts: FacebookPost[]) {
+  const schedules = new Map<string, ReturnType<typeof competitionScheduleFromMessage>>();
+
+  for (const post of posts) {
+    const message = post.message?.trim();
+    if (!message) continue;
+    schedules.set(post.id, competitionScheduleFromMessage(message, post.created_time));
+  }
+
+  return schedules;
+}
+
 export async function syncAllResultsNews(
   year = FACEBOOK_RESULTS_YEAR,
-  options?: { notify?: boolean }
+  options?: {
+    notify?: boolean;
+    schedules?: ReturnType<typeof competitionSchedulesFromPosts>;
+  }
 ) {
   const events = groupFacebookEvents(await listFacebookResultsForAdmin(year));
   let created = 0;
@@ -279,7 +295,10 @@ export async function syncAllResultsNews(
       continue;
     }
 
-    const result = await syncResultsNewsForEvent(event, options);
+    const result = await syncResultsNewsForEvent(event, {
+      notify: options?.notify,
+      schedules: options?.schedules,
+    });
 
     if (result.skipped) {
       skipped += 1;
@@ -305,7 +324,10 @@ export async function syncFacebookResults(year = FACEBOOK_RESULTS_YEAR) {
   const rows = dedupeRows(seedRows, postRows);
 
   if (!rows.length) {
-    const news = await syncAllResultsNews(year, { notify: false });
+    const news = await syncAllResultsNews(year, {
+      notify: false,
+      schedules: competitionSchedulesFromPosts(posts),
+    });
 
     return {
       ok: true,
@@ -322,7 +344,10 @@ export async function syncFacebookResults(year = FACEBOOK_RESULTS_YEAR) {
 
   const result = await upsertFacebookResults(rows);
   const dedupe = await dedupeFacebookResultsInDatabase(year);
-  const news = await syncAllResultsNews(year, { notify: false });
+  const news = await syncAllResultsNews(year, {
+    notify: false,
+    schedules: competitionSchedulesFromPosts(posts),
+  });
 
   safeRevalidatePath("/zawody/wyniki-zawodow");
   safeRevalidatePath("/aktualnosci");

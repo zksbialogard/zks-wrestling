@@ -11,10 +11,12 @@ import {
 import type { FacebookEventResults } from "./facebook-results-types";
 import { parsePostsFromHtml } from "./facebook-public-feed";
 import {
+  competitionScheduleFromMessage,
   extractClubPlace,
   extractEventTitle,
   extractLocation,
   extractYearFromPost,
+  newsCreatedAtFromDateKey,
   parseResultsFromMessage,
   postPublishedDate,
 } from "./facebook-results-parser";
@@ -112,6 +114,31 @@ test("zawody z różnych dni zostają osobno", () => {
     isSameCompetitionEvent("Turniej w Osielsku", "2026-12-08", "Turniej w Osielsku", "2026-12-08"),
     true
   );
+});
+
+test("aktualność bierze dzień, w którym zawody się odbyły", () => {
+  const range = competitionScheduleFromMessage(
+    "W dniach 4-6.12.2026 braliśmy udział w turnieju Heros Lady Open.",
+    "2026-12-08T12:00:00.000Z"
+  );
+  assert.equal(range.start, "2026-12-04");
+  assert.equal(range.end, "2026-12-06");
+  assert.match(range.label, /4 grudnia 2026/);
+  assert.match(range.label, /6 grudnia 2026/);
+  assert.equal(newsCreatedAtFromDateKey(range.end), "2026-12-06T12:00:00.000Z");
+
+  const single = competitionScheduleFromMessage(
+    "W dniu 10.10.2026 braliśmy udział w turnieju.",
+    "2026-10-11T12:00:00.000Z"
+  );
+  assert.equal(single.start, "2026-10-10");
+  assert.equal(single.end, "2026-10-10");
+
+  const fallback = competitionScheduleFromMessage(
+    "Turniej bez daty w treści.",
+    "2026-11-29T18:00:00.000Z"
+  );
+  assert.equal(fallback.end, "2026-11-29");
 });
 
 test("data wyniku jest dniem publikacji posta", () => {

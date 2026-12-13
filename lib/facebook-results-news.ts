@@ -1,5 +1,10 @@
 import { formatEventDate } from "./event-utils";
+import { facebookEventPath } from "./facebook-event-slug";
 import { buildFacebookEventGroupKey } from "./facebook-event-utils";
+import {
+  newsCreatedAtFromDateKey,
+  type CompetitionSchedule,
+} from "./facebook-results-parser";
 import { getFacebookEventGroup } from "./facebook-results-db";
 import { isValidAthleteName } from "./athlete-name-utils";
 import { createSupabaseAdmin } from "./supabase";
@@ -17,7 +22,36 @@ function getPublishableResults(event: FacebookEventResults) {
     .sort((a, b) => (a.place || 99) - (b.place || 99));
 }
 
-function buildResultsNews(event: FacebookEventResults) {
+function heldScheduleForEvent(
+  event: FacebookEventResults,
+  schedules?: Map<string, CompetitionSchedule>
+) {
+  const postIds = [
+    event.facebook_post_id,
+    ...event.results.map((result) => result.facebook_post_id),
+  ];
+  const fromPost = postIds.map((id) => schedules?.get(id)).find(Boolean);
+
+  if (fromPost) {
+    return fromPost;
+  }
+
+  const day = event.event_date?.slice(0, 10) || "";
+  if (!day) {
+    return null;
+  }
+
+  return {
+    start: day,
+    end: day,
+    label: formatEventDate(day),
+  } satisfies CompetitionSchedule;
+}
+
+function buildResultsNews(
+  event: FacebookEventResults,
+  schedule: CompetitionSchedule | null
+) {
   const publishedResults = getPublishableResults(event);
 
   const resultLines = publishedResults.map((result) => {
@@ -28,7 +62,9 @@ function buildResultsNews(event: FacebookEventResults) {
 
   let intro = `Nasz klub wziął udział w zawodach ${event.event_title}`;
 
-  if (event.event_date) {
+  if (schedule?.label) {
+    intro += ` (${schedule.label})`;
+  } else if (event.event_date) {
     intro += ` (${formatEventDate(event.event_date)})`;
   }
 
@@ -54,7 +90,7 @@ function buildResultsNews(event: FacebookEventResults) {
     sections.push("", clubLine);
   }
 
-  sections.push("", "Pełna lista wyników: /zawody/wyniki-zawodow");
+  sections.push("", `Pełna lista wyników: ${facebookEventPath(event.event_title, event.event_date)}`);
 
   return {
     title: `Wyniki zawodów: ${event.event_title}`,
@@ -160,7 +196,7 @@ export async function refreshResultsNewsAfterChange(
 
 export async function syncResultsNewsForEvent(
   event: FacebookEventResults,
-  options?: { notify?: boolean }
+  options?: { notify?: boolean; schedules?: Map<string, CompetitionSchedule> }
 ) {
   const supabase = createSupabaseAdmin();
   const publishedResults = getPublishableResults(event);
@@ -182,7 +218,9 @@ export async function syncResultsNewsForEvent(
   }
 
   const eventForNews = { ...event, results: publishedResults };
-  const { title, content } = buildResultsNews(eventForNews);
+  const schedule = heldScheduleForEvent(eventForNews, options?.schedules);
+  const { title, content } = buildResultsNews(eventForNews, schedule);
+  const createdAt = schedule ? newsCreatedAtFromDateKey(schedule.end) : undefined;
   let existingNewsId =
     event.news_post_id || event.results.find((row) => row.news_post_id)?.news_post_id;
 
@@ -205,7 +243,11 @@ export async function syncResultsNewsForEvent(
   if (existingNewsId) {
     const { error } = await supabase
       .from("aktualnosci")
-      .update({ title, content })
+      .update({
+        title,
+        content,
+        ...(createdAt ? { created_at: createdAt } : {}),
+      })
       .eq("id", existingNewsId);
 
     if (error) {
@@ -226,7 +268,7 @@ export async function syncResultsNewsForEvent(
 
   const { data, error } = await supabase
     .from("aktualnosci")
-    .insert([{ title, content }])
+    .insert([{ title, content, ...(createdAt ? { created_at: createdAt } : {}) }])
     .select("id")
     .single();
 

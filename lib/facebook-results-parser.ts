@@ -1,4 +1,5 @@
 import { normalizeAthleteNameFromFacebook, isValidAthleteName, isNonAthleteName } from "./athlete-name-utils";
+import { formatEventDateRange } from "./event-utils";
 import type { FacebookPost, ParsedFacebookResult } from "./facebook-results-types";
 
 const RESULT_KEYWORDS =
@@ -137,6 +138,88 @@ export function extractEventDate(message: string, fallbackIso: string) {
   }
 
   return fallbackIso.slice(0, 10);
+}
+
+export type CompetitionSchedule = {
+  start: string;
+  end: string;
+  label: string;
+};
+
+export function competitionScheduleFromMessage(
+  message: string,
+  fallbackIso: string
+): CompetitionSchedule {
+  const fallback = fallbackIso.slice(0, 10);
+
+  const crossMonthRange = message.match(
+    /(\d{1,2})\.(\d{1,2})[–-](\d{1,2})\.(\d{1,2})\.(20\d{2})/
+  );
+  if (crossMonthRange) {
+    return scheduleFromDates(
+      formatDate(Number(crossMonthRange[5]), Number(crossMonthRange[2]), Number(crossMonthRange[1])),
+      formatDate(Number(crossMonthRange[5]), Number(crossMonthRange[4]), Number(crossMonthRange[3]))
+    );
+  }
+
+  const dottedRange = message.match(/(\d{1,2})[–-](\d{1,2})\.(\d{1,2})\.(20\d{2})/);
+  if (dottedRange) {
+    const year = Number(dottedRange[4]);
+    const month = Number(dottedRange[3]);
+    return scheduleFromDates(
+      formatDate(year, month, Number(dottedRange[1])),
+      formatDate(year, month, Number(dottedRange[2]))
+    );
+  }
+
+  const dottedSingle = message.match(/(\d{1,2})\.(\d{1,2})\.(20\d{2})/);
+  if (dottedSingle) {
+    const day = formatDate(
+      Number(dottedSingle[3]),
+      Number(dottedSingle[2]),
+      Number(dottedSingle[1])
+    );
+    return scheduleFromDates(day, day);
+  }
+
+  const rangeMatch = message.match(
+    /(\d{1,2})[–-](\d{1,2})\.?\s*(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)(?:\s+(20\d{2}))?/i
+  );
+  if (rangeMatch) {
+    const month = MONTHS[rangeMatch[3].toLowerCase()];
+    const year = rangeMatch[4] ? Number(rangeMatch[4]) : Number(fallback.slice(0, 4));
+    return scheduleFromDates(
+      formatDate(year, month, Number(rangeMatch[1])),
+      formatDate(year, month, Number(rangeMatch[2]))
+    );
+  }
+
+  const singleMatch = message.match(
+    /(\d{1,2})\s+(stycznia|lutego|marca|kwietnia|maja|czerwca|lipca|sierpnia|września|października|listopada|grudnia)(?:\s+(20\d{2}))?/i
+  );
+  if (singleMatch) {
+    const month = MONTHS[singleMatch[2].toLowerCase()];
+    const year = singleMatch[3] ? Number(singleMatch[3]) : Number(fallback.slice(0, 4));
+    const day = formatDate(year, month, Number(singleMatch[1]));
+    return scheduleFromDates(day, day);
+  }
+
+  return scheduleFromDates(fallback, fallback);
+}
+
+function scheduleFromDates(start: string, end: string): CompetitionSchedule {
+  const first = start <= end ? start : end;
+  const last = start <= end ? end : start;
+
+  return {
+    start: first,
+    end: last,
+    label: formatEventDateRange(first, last),
+  };
+}
+
+export function newsCreatedAtFromDateKey(dateKey: string) {
+  return `${dateKey.slice(0, 10)}T12:00:00.000Z`;
 }
 
 const TITLE_NOISE =
