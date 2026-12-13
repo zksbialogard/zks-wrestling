@@ -121,7 +121,8 @@ export async function sendWebPushToUsers(
             auth: subscription.auth,
           },
         },
-        body
+        body,
+        { urgency: "high", TTL: 60 * 60 * 24 }
       );
       sent += 1;
     } catch (error) {

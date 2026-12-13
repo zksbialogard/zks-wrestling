@@ -24,6 +24,7 @@ import type { TrainingException } from "@/lib/training-exceptions-db";
 import { isTrainingGroupId, type TrainingGroupId } from "@/lib/training-groups";
 
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
+import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
 import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 
 type DashboardStats = {
@@ -159,6 +160,7 @@ export default function DashboardGrid() {
         description="Najbliższy trening, składka i zawody. Reszta jest w planie i w klubie."
       />
 
+      <UnreadClubAlerts />
       <PushOnboardingDashboardCard role="rodzic" />
 
       {loading ? (

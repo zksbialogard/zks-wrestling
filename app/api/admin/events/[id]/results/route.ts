@@ -7,6 +7,8 @@ import {
   upsertEventResults,
 } from "@/lib/competition-results-db";
 import type { CompetitionResultInput } from "@/lib/competition-results-types";
+import { publishResultsNews } from "@/lib/event-results-publish";
+import { createSupabaseAdmin } from "@/lib/supabase";
 import { getAdminFromRequest } from "@/lib/verify-admin";
 
 type RouteContext = {
@@ -69,14 +71,51 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const results = await publishEventResults(id);
+    const supabase = createSupabaseAdmin();
+    const { data: event } = await supabase
+      .from("events")
+      .select("title, event_date, location")
+      .eq("id", id)
+      .maybeSingle();
+
+    let news: { updated: boolean; pushSent: number; title: string } | null = null;
+
+    if (event?.title) {
+      news = await publishResultsNews({
+        title: event.title,
+        eventDate: event.event_date,
+        location: event.location,
+        athletes: results.map((row) => ({
+          athlete_name: row.athlete_name,
+          weight_class: row.weight_class,
+          place: row.place,
+        })),
+        images: body.images,
+        notify: body.notify !== false,
+      });
+    }
 
     revalidatePath("/zawody/wyniki-zawodow");
     revalidatePath("/panel-rodzica/wyniki");
+    revalidatePath("/aktualnosci");
+    revalidatePath("/");
+    revalidatePath("/panel-rodzica/klub");
+
+    const newsNote = news
+      ? news.updated
+        ? " Zaktualizowano aktualność."
+        : " Dodano aktualność."
+      : "";
+    const pushNote =
+      body.notify === false
+        ? ""
+        : ` Powiadomienie na telefon: ${news?.pushSent ?? 0}.`;
 
     return NextResponse.json({
       ok: true,
       results,
-      message: `Opublikowano ${results.length} wyników.`,
+      news,
+      message: `Opublikowano ${results.length} wyników.${newsNote}${pushNote}`,
     });
   } catch (error) {
     console.error(error);

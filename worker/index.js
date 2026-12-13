@@ -13,7 +13,7 @@ self.addEventListener("message", (event) => {
 self.addEventListener("push", (event) => {
   const payload = event.data
     ? event.data.json()
-    : { title: "ZKS Białogard", body: "Nowe powiadomienie", url: "/panel-rodzica/powiadomienia" };
+    : { title: "ZKS Białogard", body: "Nowe powiadomienie", url: "/panel-rodzica/klub" };
 
   event.waitUntil(
     self.registration.showNotification(payload.title || "ZKS Białogard", {
@@ -25,7 +25,7 @@ self.addEventListener("push", (event) => {
       requireInteraction: true,
       tag: "zks-club-alert",
       renotify: true,
-      data: { url: payload.url || "/panel-rodzica/powiadomienia" },
+      data: { url: payload.url || "/panel-rodzica/klub" },
     })
   );
 });
@@ -33,7 +33,7 @@ self.addEventListener("push", (event) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
-  const targetUrl = event.notification.data?.url || "/panel-rodzica/powiadomienia";
+  const targetUrl = event.notification.data?.url || "/panel-rodzica/klub";
   const absoluteUrl = new URL(targetUrl, self.location.origin).href;
 
   event.waitUntil(clients.openWindow(absoluteUrl));

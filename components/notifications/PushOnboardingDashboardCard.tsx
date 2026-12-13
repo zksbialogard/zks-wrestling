@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, BellRing } from "lucide-react";
+import { BellRing } from "lucide-react";
+import { toast } from "sonner";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { PushOnboardingStatusBadge } from "@/components/notifications/PushOnboardingParts";
-import { ensureWebPushSubscription } from "@/lib/push-client";
+import { ensureWebPushSubscription, subscribeToWebPush } from "@/lib/push-client";
 import {
   pushOnboardingDescription,
   pushOnboardingHeadline,
@@ -22,6 +23,7 @@ export default function PushOnboardingDashboardCard({ role = "rodzic" }: Props) 
   const { user, ready, loadingProfile } = useAuth();
   const [state, setState] = useState<PushOnboardingState | null>(null);
   const [loading, setLoading] = useState(true);
+  const [enabling, setEnabling] = useState(false);
 
   const refresh = useCallback(async () => {
     const next = await resolvePushOnboardingState();
@@ -51,13 +53,23 @@ export default function PushOnboardingDashboardCard({ role = "rodzic" }: Props) 
     return null;
   }
 
-  const profileHref = role === "rodzic" ? "/panel-rodzica/profil" : "/panel-zawodnika/profil";
+  async function enableOnPhone() {
+    try {
+      setEnabling(true);
+      await subscribeToWebPush();
+      await refresh();
+      toast.success("Powiadomienia na telefon są włączone.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się włączyć powiadomień.");
+    } finally {
+      setEnabling(false);
+    }
+  }
+
+  const canEnableHere = state.status === "needs_permission" || state.status === "needs_sync";
 
   return (
-    <Link
-      href={profileHref}
-      className="zks-card zks-card-pad group block border-amber-500/25 bg-amber-500/5 transition hover:-translate-y-0.5 hover:border-amber-500/45"
-    >
+    <section className="zks-card zks-card-pad border-amber-500/40 bg-amber-500/10">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -73,14 +85,24 @@ export default function PushOnboardingDashboardCard({ role = "rodzic" }: Props) 
             {pushOnboardingDescription(state.status, role)}
           </p>
         </div>
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10 transition group-hover:shadow-gold-glow-sm">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-amber-500/30 bg-amber-500/10">
           <BellRing className="h-5 w-5 text-amber-300" />
         </div>
       </div>
-      <p className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-zks-gold-bright">
-        Skonfiguruj powiadomienia
-        <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
-      </p>
-    </Link>
+      {canEnableHere ? (
+        <button
+          type="button"
+          disabled={enabling}
+          onClick={() => void enableOnPhone()}
+          className="zks-btn-primary mt-4 min-h-[44px] px-4 py-2 text-sm disabled:opacity-60"
+        >
+          {enabling ? "Włączanie..." : "Włącz na telefonie"}
+        </button>
+      ) : (
+        <Link href="/pobierz" className="mt-4 inline-flex text-sm text-zks-gold-bright">
+          Jak dodać aplikację na telefon
+        </Link>
+      )}
+    </section>
   );
 }

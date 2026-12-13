@@ -88,7 +88,9 @@ export default function UnreadClubAlerts() {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="panel-section-title">Nowe</h2>
+        <h2 className="font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">
+          Powiadomienie
+        </h2>
         <button
           type="button"
           disabled={markingAll}
@@ -100,8 +102,13 @@ export default function UnreadClubAlerts() {
         </button>
       </div>
       {notifications.map((item) => (
-        <article key={item.id} className="zks-card zks-card-pad border-zks-gold-bright/30">
-          <h3 className="text-base font-bold text-white">{item.title}</h3>
+        <article
+          key={item.id}
+          className="zks-card zks-card-pad border-amber-400/50 bg-amber-500/10"
+        >
+          <h3 className="font-[family-name:var(--font-heading)] text-xl font-bold text-white">
+            {item.title}
+          </h3>
           <p className="mt-2 text-sm leading-relaxed text-zks-text">{item.body}</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {item.link ? (

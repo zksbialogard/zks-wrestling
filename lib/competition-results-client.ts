@@ -1,4 +1,5 @@
 import { auth } from "@/lib/firebase";
+import type { NewsImage } from "@/lib/news-images";
 
 async function getAuthHeader() {
   const user = auth.currentUser;
@@ -62,12 +63,19 @@ export async function saveAdminEventResults(eventId: string, results: ResultDraf
   return result.results;
 }
 
-export async function publishAdminEventResults(eventId: string) {
+export async function publishAdminEventResults(
+  eventId: string,
+  options?: { notify?: boolean; images?: NewsImage[] }
+) {
   const headers = await getAuthHeader();
   const response = await fetch(`/api/admin/events/${eventId}/results`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ action: "publish" }),
+    body: JSON.stringify({
+      action: "publish",
+      notify: options?.notify !== false,
+      images: options?.images ?? [],
+    }),
   });
 
   const result = await response.json();

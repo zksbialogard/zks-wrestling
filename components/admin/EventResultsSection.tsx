@@ -4,12 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 import { Loader2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 
+import NewsImagesPicker from "@/components/admin/NewsImagesPicker";
 import {
   fetchAdminEventResults,
   publishAdminEventResults,
   saveAdminEventResults,
   type ResultDraft,
 } from "@/lib/competition-results-client";
+import type { NewsImage } from "@/lib/news-images";
 import { isOnStartList } from "@/lib/registration-types";
 import type { RegistrationItem } from "@/lib/registrations-client";
 
@@ -32,6 +34,8 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [images, setImages] = useState<NewsImage[]>([]);
+  const [notifyParents, setNotifyParents] = useState(true);
 
   const approved = useMemo(
     () =>
@@ -105,7 +109,7 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
 
     if (
       !window.confirm(
-        "Opublikować wyniki na stronie klubu i w panelu rodzica? Rodzice zobaczą miejsca swoich dzieci."
+        "Opublikować wyniki? Powstanie aktualność, a rodzice dostaną powiadomienie na telefon, jeśli mają je włączone."
       )
     ) {
       return;
@@ -114,7 +118,10 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
     try {
       setPublishing(true);
       await saveAdminEventResults(eventId, drafts);
-      const result = await publishAdminEventResults(eventId);
+      const result = await publishAdminEventResults(eventId, {
+        notify: notifyParents,
+        images,
+      });
       setPublishedCount(result.results?.length || 0);
       toast.success(result.message || "Wyniki opublikowane.");
     } catch (error) {
@@ -134,7 +141,7 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
               Wyniki zawodów
             </h2>
             <p className="mt-1 text-xs text-zks-text-muted">
-              Wpisz miejsca zaakceptowanych zawodników, zapisz i opublikuj na stronie.
+              Wpisz miejsca. Publikacja tworzy aktualność i wysyła ją na telefony.
               {publishedCount > 0 ? ` Opublikowano: ${publishedCount}.` : ""}
             </p>
           </div>
@@ -148,7 +155,7 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
         </div>
       ) : approved.length === 0 ? (
         <p className="p-5 text-sm text-zks-text-muted">
-          Brak zaakceptowanych zawodników — najpierw zaakceptuj zgłoszenia.
+          Nikt nie jest na liście tych zawodów.
         </p>
       ) : (
         <>
@@ -184,7 +191,18 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
             </table>
           </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-zks-gold-mid/15 p-5">
+          <div className="space-y-4 border-t border-zks-gold-mid/15 p-5">
+            <NewsImagesPicker value={images} onChange={setImages} cleanupStorageOnRemove />
+            <label className="flex items-center gap-2 text-sm text-white">
+              <input
+                type="checkbox"
+                checked={notifyParents}
+                onChange={(event) => setNotifyParents(event.target.checked)}
+                className="h-4 w-4"
+              />
+              Powiadom rodziców na telefon
+            </label>
+          <div className="flex flex-wrap gap-3">
             <button
               type="button"
               disabled={saving}
@@ -203,6 +221,7 @@ export default function EventResultsSection({ eventId, registrations }: Props) {
               {publishing && <Loader2 className="h-4 w-4 animate-spin" />}
               Opublikuj wyniki
             </button>
+          </div>
           </div>
         </>
       )}

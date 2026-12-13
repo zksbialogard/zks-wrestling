@@ -7,6 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
+import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
 import { fetchEvents } from "@/lib/events";
 import { formatEventDateRange } from "@/lib/event-utils";
 import {
@@ -86,6 +87,7 @@ export default function AthleteDashboardGrid() {
         description="Najbliższy trening i zawody. Reszta jest w planie i w klubie."
       />
 
+      <UnreadClubAlerts />
       <PushOnboardingDashboardCard role="zawodnik" />
 
       {loading ? (
