@@ -182,7 +182,7 @@ export async function updateMembershipFeeIdentity(
 
 export async function recordParentPaymentReport(
   id: string,
-  method: "transfer" | "blik"
+  method: "transfer" | "blik" | "cash"
 ) {
   await supabaseRestPatch(
     "membership_fees",
@@ -298,4 +298,34 @@ export async function countMembershipFeesByStatus(periodMonth: string) {
       pendingVerification: 0,
     }
   );
+}
+
+export async function waiveOpenMembershipFeesForParticipant(participant: {
+  id: string;
+  child_id?: string | null;
+}) {
+  if (!hasServiceRole()) return 0;
+
+  const supabase = createSupabaseAdmin();
+  const filters = [`participant_id.eq.${participant.id}`];
+
+  if (participant.child_id) {
+    filters.push(`child_id.eq.${participant.child_id}`);
+  }
+
+  const { data, error } = await supabase
+    .from("membership_fees")
+    .update({
+      status: "waived",
+      updated_at: new Date().toISOString(),
+    })
+    .or(filters.join(","))
+    .in("status", ["due", "overdue"])
+    .select("id");
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data?.length ?? 0;
 }

@@ -136,7 +136,8 @@ function rowFromSlot(slot: ParticipantSlot): PlannedParticipantRow {
 
 export function planMembershipParticipantUpserts(
   existing: MembershipParticipantRecord[],
-  inputs: MembershipParticipantInsert[]
+  inputs: MembershipParticipantInsert[],
+  options: { preserveInactive?: boolean } = {}
 ): PlannedParticipantWrite[] {
   const byName = new Map<string, ParticipantSlot>();
   const byChildId = new Map<string, ParticipantSlot>();
@@ -193,19 +194,21 @@ export function planMembershipParticipantUpserts(
   const apply = (slot: ParticipantSlot, input: PreparedParticipant, childSurname: string) => {
     const nextParent = input.parentProvided ? input.parent_uid : slot.parent_uid;
     const nextNotes = input.notesProvided ? input.notes : slot.notes;
+    const nextActive =
+      options.preserveInactive && slot.id && slot.active === false ? false : input.active;
     const changed =
       slot.child_name !== input.child_name ||
       slot.child_surname !== childSurname ||
       slot.child_id !== (input.child_id ?? slot.child_id) ||
       slot.parent_uid !== nextParent ||
-      slot.active !== input.active ||
+      slot.active !== nextActive ||
       slot.source !== input.source ||
       slot.notes !== nextNotes;
 
     occupyName(slot, input.child_name, childSurname);
     slot.child_id = input.child_id ?? slot.child_id;
     slot.parent_uid = nextParent;
-    slot.active = input.active;
+    slot.active = nextActive;
     slot.source = input.source;
     slot.notes = nextNotes;
 

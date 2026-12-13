@@ -16,7 +16,9 @@ import {
   parentCanUndoOwnMembershipFee,
 } from "@/lib/membership-fee-types";
 import { membershipPaymentMethodLabel } from "@/lib/membership-payment-config";
+import { buildFamilyFeeBill } from "@/lib/family-fee-bill";
 import {
+  cancelMembershipFeeReport,
   fetchMyMembershipFees,
   undoMembershipFeePayment,
   type MembershipFeeItem,
@@ -52,10 +54,7 @@ export default function ParentSkladkiPage() {
     [fees]
   );
 
-  const unpaidFees = useMemo(
-    () => relevantFees.filter((fee) => fee.status === "due" || fee.status === "overdue"),
-    [relevantFees]
-  );
+  const bill = useMemo(() => buildFamilyFeeBill(relevantFees), [relevantFees]);
 
   const paidFees = useMemo(
     () =>
@@ -64,6 +63,20 @@ export default function ParentSkladkiPage() {
         .sort((a, b) => (b.paid_at || b.period_month).localeCompare(a.paid_at || a.period_month)),
     [relevantFees]
   );
+
+  async function cancelReport(feeIds: string[]) {
+    setUndoingId(feeIds[0] || "report");
+
+    try {
+      await cancelMembershipFeeReport(feeIds);
+      toast.success("Zgłoszenie cofnięte. Składka jest znowu do zapłaty.");
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się cofnąć zgłoszenia.");
+    } finally {
+      setUndoingId(null);
+    }
+  }
 
   async function undoPayment(fee: MembershipFeeItem) {
     if (!window.confirm("Na pewno? Składka wróci jako nieopłacona.")) {
@@ -89,10 +102,8 @@ export default function ParentSkladkiPage() {
         Opłaty
       </h2>
       <p className="mt-2 max-w-2xl text-sm text-zks-text-muted">
-        Składka członkowska {formatMembershipAmount(MEMBERSHIP_FEE_GROSZE)} miesięcznie za każde
-        dziecko. Przelew i BLIK opłacasz w banku, a potem potwierdzasz. Jeśli zapłaciłeś
-        gotówką, wystarczy jedno potwierdzenie — klub od razu dostaje informację, kto zapłacił
-        i w jaki sposób. Własne potwierdzenie możesz cofnąć, jeśli okazało się pomyłką.
+        Jedna składka {formatMembershipAmount(MEMBERSHIP_FEE_GROSZE)} miesięcznie za dziecko.
+        Płacisz raz za całą rodzinę, a klub potwierdza wpłatę.
       </p>
 
       {loading ? (
@@ -100,27 +111,52 @@ export default function ParentSkladkiPage() {
           <Loader2 className="h-5 w-5 animate-spin" />
           Ładowanie...
         </div>
-      ) : unpaidFees.length > 0 ? (
-        <ul className="mt-6 space-y-4">
-          {unpaidFees.map((fee) => (
-            <li key={fee.id} className="zks-card p-5 sm:p-6">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h3 className="font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
-                    {fee.child_name} {fee.child_surname}
-                  </h3>
-                  <p className="mt-1 text-sm capitalize text-zks-text-muted">
-                    {formatPeriodMonthLabel(fee.period_month)}
-                  </p>
-                </div>
-                <p className="font-[family-name:var(--font-heading)] text-2xl font-bold text-zks-gold-bright">
-                  {formatMembershipAmount(fee.amount_grosze)}
-                </p>
-              </div>
-              <MembershipPaymentActions fee={fee} onPaid={() => void load()} />
-            </li>
-          ))}
-        </ul>
+      ) : bill ? (
+        <section className="zks-card mt-6 p-5 sm:p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="text-xs uppercase tracking-wide text-zks-gold-mid">
+                {formatPeriodMonthLabel(bill.periodMonth)}
+              </p>
+              <h3 className="mt-1 font-[family-name:var(--font-heading)] text-xl font-bold uppercase text-white">
+                {bill.waiting ? "Czeka na klub" : "Do zapłaty"}
+              </h3>
+            </div>
+            <p className="font-[family-name:var(--font-heading)] text-3xl font-bold text-zks-gold-bright">
+              {formatMembershipAmount(bill.totalGrosze)}
+            </p>
+          </div>
+          <ul className="mt-4 space-y-1 text-sm text-zks-text">
+            {bill.lines.map((line) => (
+              <li key={line.id} className="flex justify-between gap-3">
+                <span>
+                  {line.childName}
+                  {line.reportedMethod ? " · czeka na klub" : ""}
+                </span>
+                <span>{formatMembershipAmount(line.amountGrosze)}</span>
+              </li>
+            ))}
+          </ul>
+          {bill.waiting ? (
+            <button
+              type="button"
+              disabled={Boolean(undoingId)}
+              onClick={() => void cancelReport(bill.lines.map((line) => line.id))}
+              className="zks-btn-outline mt-5 inline-flex items-center gap-2 px-4 py-3 text-xs disabled:opacity-60"
+            >
+              {undoingId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />}
+              Jednak nie zapłaciłem
+            </button>
+          ) : (
+            <MembershipPaymentActions
+              feeIds={bill.payableIds}
+              surname={bill.surname}
+              periodLabel={formatPeriodMonthLabel(bill.periodMonth)}
+              amountGrosze={bill.totalGrosze}
+              onReported={() => void load()}
+            />
+          )}
+        </section>
       ) : (
         <div className="zks-card mt-6 rounded-2xl p-8 text-center">
           <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />

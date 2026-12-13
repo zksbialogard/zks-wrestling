@@ -16,7 +16,7 @@ export type MembershipFeeRecord = {
   due_date: string;
   status: MembershipFeeStatus;
   payment_method?: string | null;
-  parent_reported_method?: "transfer" | "blik" | null;
+  parent_reported_method?: "transfer" | "blik" | "cash" | null;
   parent_reported_at?: string | null;
   paid_at?: string | null;
   paid_note?: string | null;

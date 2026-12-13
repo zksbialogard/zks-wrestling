@@ -8,6 +8,7 @@ import {
 import {
   addMembershipParticipantManual,
   previewMembershipParticipantsFromApp,
+  removeMembershipParticipantFromFees,
   syncMembershipParticipantsFromApp,
 } from "@/lib/membership-participants-service";
 import { getAdminFromRequest } from "@/lib/verify-admin";
@@ -118,6 +119,13 @@ export async function PATCH(request: Request) {
 
     if (!body.id) {
       return NextResponse.json({ error: "Brak identyfikatora uczestnika." }, { status: 400 });
+    }
+
+    if (body.active === false) {
+      const removed = await removeMembershipParticipantFromFees(body.id);
+      revalidatePath("/admin/skladki");
+      revalidatePath("/panel-rodzica/skladki");
+      return NextResponse.json({ ok: true, ...removed });
     }
 
     const participant = await updateMembershipParticipant(body.id, {

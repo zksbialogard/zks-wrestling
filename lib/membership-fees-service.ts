@@ -8,6 +8,7 @@ import {
   markOverdueFeesForPeriod,
   recordReminderSent,
   clearParentPaymentReport,
+  recordParentPaymentReport,
   updateMembershipFeeIdentity,
   updateMembershipFeeStatus,
 } from "./membership-fees-db";
@@ -23,6 +24,7 @@ import {
   getWarsawCalendarParts,
   membershipFeeAdminNotifyLabel,
   membershipFeeTitle,
+  hasPendingParentPaymentReport,
   parentCanUndoOwnMembershipFee,
   type MembershipFeeRecord,
   type MembershipFeeStatus,
@@ -340,6 +342,47 @@ async function notifyAdminsAboutParentPayment(
   return true;
 }
 
+async function notifyAdminsAboutFamilyReport(
+  fees: MembershipFeeRecord[],
+  method: MembershipPaymentMethod
+) {
+  const first = fees[0];
+
+  if (!first) {
+    return false;
+  }
+
+  const adminUids = await listAdminUserUids();
+
+  if (!adminUids.length) {
+    return false;
+  }
+
+  const names = fees.map((fee) => `${fee.child_name} ${fee.child_surname}`.trim()).join(", ");
+  const amount = fees.reduce((sum, fee) => sum + fee.amount_grosze, 0);
+  const title = `Wpłata czeka — ${membershipPaymentMethodLabel(method)}`;
+  const body = `${names} — ${formatPeriodMonthLabel(first.period_month)} (${formatMembershipAmount(amount)}).`;
+
+  await createNotificationRecordsBulk(
+    adminUids.map((user_uid) => ({
+      user_uid,
+      type: "membership_fee",
+      title,
+      body,
+      link: "/admin/skladki",
+      channels: ["in_app", "push"],
+    }))
+  );
+
+  await sendWebPushToUsers(adminUids, {
+    title,
+    body,
+    url: "/admin/skladki",
+  });
+
+  return true;
+}
+
 async function notifyAdminsAboutParentUndo(fee: MembershipFeeRecord) {
   const reminderKey = `${fee.period_month}_parent_undo_${Date.now()}`;
 
@@ -378,7 +421,7 @@ async function notifyAdminsAboutParentUndo(fee: MembershipFeeRecord) {
   return true;
 }
 
-export async function reportParentMembershipFeePayment(
+async function recordOpenFeeReport(
   feeId: string,
   parentUid: string,
   method: MembershipPaymentMethod
@@ -397,14 +440,70 @@ export async function reportParentMembershipFeePayment(
     throw new Error("Ta składka jest już rozliczona.");
   }
 
-  const paid = await markMembershipFeePaid(feeId, parentUid, {
-    paymentMethod: method,
-    paidNote: parentPaymentNote(method),
-  });
+  if (hasPendingParentPaymentReport(fee)) {
+    throw new Error("Ta wpłata już czeka na klub.");
+  }
 
-  const notified = await notifyAdminsAboutParentPayment(paid, method);
+  const reported = await recordParentPaymentReport(feeId, method);
 
-  return { fee: paid, notified };
+  if (!reported) {
+    throw new Error("Nie udało się zgłosić wpłaty.");
+  }
+
+  return reported;
+}
+
+export async function reportParentMembershipFeePayment(
+  feeId: string,
+  parentUid: string,
+  method: MembershipPaymentMethod
+) {
+  return reportParentFamilyPayment([feeId], parentUid, method);
+}
+
+export async function reportParentFamilyPayment(
+  feeIds: string[],
+  parentUid: string,
+  method: MembershipPaymentMethod
+) {
+  const uniqueIds = [...new Set(feeIds.map((id) => id.trim()).filter(Boolean))];
+
+  if (!uniqueIds.length) {
+    throw new Error("Nie wybrano składek.");
+  }
+
+  const fees = [];
+
+  for (const feeId of uniqueIds) {
+    fees.push(await recordOpenFeeReport(feeId, parentUid, method));
+  }
+
+  const notified = await notifyAdminsAboutFamilyReport(fees, method);
+
+  return { fees, fee: fees[0], notified };
+}
+
+export async function cancelParentFamilyPaymentReport(feeIds: string[], parentUid: string) {
+  const uniqueIds = [...new Set(feeIds.map((id) => id.trim()).filter(Boolean))];
+  const cleared = [];
+
+  for (const feeId of uniqueIds) {
+    const fee = await getMembershipFeeById(feeId);
+
+    if (!fee || fee.parent_uid !== parentUid || !hasPendingParentPaymentReport(fee)) {
+      throw new Error("Nie można cofnąć tego zgłoszenia.");
+    }
+
+    const next = await clearParentPaymentReport(feeId);
+
+    if (!next) {
+      throw new Error("Nie udało się cofnąć zgłoszenia.");
+    }
+
+    cleared.push(next);
+  }
+
+  return cleared;
 }
 
 export async function undoParentMembershipFeePayment(feeId: string, parentUid: string) {

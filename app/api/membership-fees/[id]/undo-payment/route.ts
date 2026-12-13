@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { undoParentMembershipFeePayment } from "@/lib/membership-fees-service";
+import { parentPaymentAccessError } from "@/lib/parent-payment-access";
 import { getUserFromRequest } from "@/lib/verify-admin";
 
 type RouteContext = {
@@ -15,11 +16,10 @@ export async function POST(request: Request, context: RouteContext) {
       return NextResponse.json({ error: "Brak autoryzacji." }, { status: 401 });
     }
 
-    if (user.profile.rola === "gosc") {
-      return NextResponse.json(
-        { error: "Gość nie ma dostępu do płatności." },
-        { status: 403 }
-      );
+    const denied = parentPaymentAccessError(user.profile.rola);
+
+    if (denied) {
+      return NextResponse.json({ error: denied }, { status: 403 });
     }
 
     const { id } = await context.params;

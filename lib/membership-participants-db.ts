@@ -253,7 +253,8 @@ async function insertPlannedParticipants(rows: PlannedParticipantRow[]) {
 }
 
 export async function upsertMembershipParticipantsBulk(
-  inputs: MembershipParticipantInsert[]
+  inputs: MembershipParticipantInsert[],
+  options: { preserveInactive?: boolean } = {}
 ): Promise<UpsertMembershipParticipantsResult> {
   if (!inputs.length) {
     return { inserted: [], updated: [], participants: [] };
@@ -261,7 +262,7 @@ export async function upsertMembershipParticipantsBulk(
 
   try {
     const existing = await readAllMembershipParticipants();
-    const plan = planMembershipParticipantUpserts(existing, inputs);
+    const plan = planMembershipParticipantUpserts(existing, inputs, options);
     const existingById = new Map(existing.map((item) => [item.id, item]));
     const updated: MembershipParticipantRecord[] = [];
 

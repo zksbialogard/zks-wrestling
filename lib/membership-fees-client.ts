@@ -32,14 +32,14 @@ export async function fetchMyMembershipFees() {
 }
 
 export async function reportMembershipFeePayment(
-  feeId: string,
+  feeIds: string[],
   method: MembershipPaymentMethod
 ) {
   const headers = await getAuthHeader();
-  const response = await fetch(`/api/membership-fees/${feeId}/report-payment`, {
+  const response = await fetch("/api/membership-fees/report", {
     method: "POST",
     headers,
-    body: JSON.stringify({ method }),
+    body: JSON.stringify({ feeIds, method }),
   });
   const result = await response.json();
 
@@ -47,7 +47,23 @@ export async function reportMembershipFeePayment(
     throw new Error(result.error || "Nie udało się zgłosić płatności.");
   }
 
-  return result as { ok: true; notified: boolean };
+  return result as { ok: true; notified: boolean; count: number };
+}
+
+export async function cancelMembershipFeeReport(feeIds: string[]) {
+  const headers = await getAuthHeader();
+  const response = await fetch("/api/membership-fees/cancel-report", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ feeIds }),
+  });
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || "Nie udało się cofnąć zgłoszenia.");
+  }
+
+  return result as { ok: true };
 }
 
 export async function undoMembershipFeePayment(feeId: string) {

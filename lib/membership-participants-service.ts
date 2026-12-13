@@ -1,9 +1,12 @@
 import { fetchAllClubChildren, type ClubChild } from "./firebase-children";
+import { isChargeableMembershipParticipant } from "./membership-fee-roster";
 import type { MembershipParticipantInsert, MembershipParticipantRecord } from "./membership-fee-types";
 import type { ParsedParticipantRow } from "./membership-list-import";
+import { waiveOpenMembershipFeesForParticipant } from "./membership-fees-db";
 import {
   listMembershipParticipantsStrict,
   normalizeParticipantKey,
+  updateMembershipParticipant,
   upsertMembershipParticipantsBulk,
 } from "./membership-participants-db";
 
@@ -137,7 +140,7 @@ export async function saveMembershipRosterFromAdmin(
       source: "app" as const,
     }));
 
-  const saved = await upsertMembershipParticipantsBulk(rows);
+  const saved = await upsertMembershipParticipantsBulk(rows, { preserveInactive: true });
 
   return {
     total: rows.length,
@@ -157,7 +160,7 @@ export async function syncMembershipParticipantsFromApp(idToken?: string) {
     source: "app" as const,
   }));
 
-  const saved = await upsertMembershipParticipantsBulk(rows);
+  const saved = await upsertMembershipParticipantsBulk(rows, { preserveInactive: true });
 
   return {
     totalInApp: children.length,
@@ -208,7 +211,21 @@ export async function addMembershipParticipantManual(input: {
 
 export async function getActiveMembershipParticipantsForFees() {
   const participants = await listMembershipParticipantsStrict();
-  return participants.filter((item) => item.active);
+  return participants.filter((item) => isChargeableMembershipParticipant(item));
+}
+
+export async function removeMembershipParticipantFromFees(id: string) {
+  const participants = await listMembershipParticipantsStrict();
+  const participant = participants.find((item) => item.id === id);
+
+  if (!participant) {
+    throw new Error("Nie znaleziono uczestnika.");
+  }
+
+  await updateMembershipParticipant(id, { active: false });
+  const waived = await waiveOpenMembershipFeesForParticipant(participant);
+
+  return { participantId: id, waived };
 }
 
 export { participantChildId, matchClubChild, normalizeName };

@@ -29,6 +29,7 @@ import {
 } from "@/lib/membership-fee-types";
 import { membershipPaymentMethodLabel } from "@/lib/membership-payment-config";
 import { loadAdminClubRoster } from "@/lib/admin-roster-client";
+import { groupPendingFamilyReports } from "@/lib/family-fee-bill";
 import {
   bulkUpdateAdminMembershipFees,
   confirmAdminMembershipFeeReport,
@@ -174,7 +175,7 @@ export default function AdminSkladkiPage() {
   }, [fees]);
 
   const filteredFees = useMemo(() => {
-    let rows = fees;
+    let rows = fees.filter((fee) => fee.status !== "waived");
 
     if (view === "unpaid") {
       rows = rows.filter((fee) => isFeeUnpaid(fee) || hasPendingParentPaymentReport(fee));
@@ -249,6 +250,25 @@ export default function AdminSkladkiPage() {
     () => fees.filter((fee) => hasPendingParentPaymentReport(fee)),
     [fees]
   );
+  const familyReports = useMemo(() => groupPendingFamilyReports(fees), [fees]);
+  const [confirmingFamily, setConfirmingFamily] = useState<string | null>(null);
+
+  const confirmFamily = async (key: string, feeIds: string[]) => {
+    setConfirmingFamily(key);
+    try {
+      const result = await confirmAdminMembershipFeeReports(feeIds);
+      toast.success(
+        result.updatedCount === 1
+          ? "Potwierdzono wpłatę rodziny."
+          : `Potwierdzono wpłatę za ${result.updatedCount} dzieci.`
+      );
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Nie udało się potwierdzić wpłaty.");
+    } finally {
+      setConfirmingFamily(null);
+    }
+  };
 
   const confirmReported = async () => {
     if (!reportedFees.length) {
@@ -399,7 +419,7 @@ export default function AdminSkladkiPage() {
     <PanelPage>
       <AdminPageHeader
         title="Opłaty"
-        description="Lista do zapłaty pobiera się sama z dzieci rodziców, którzy mają aplikację. Gdy rodzic opłaci przelewem albo BLIKIEM, wpis sam zmienia się na opłacony i dostajesz powiadomienie: kto, za który miesiąc i w jaki sposób."
+        description="Generuj bierze dzieci z aplikacji. Osobę spoza aplikacji dopiszesz na liście uczestników. Skreślenie zostaje, nawet jeśli konto w aplikacji nadal istnieje."
       />
 
       <PanelSection>
@@ -673,8 +693,43 @@ export default function AdminSkladkiPage() {
             </p>
           </div>
         ) : (
-          <ul className="mt-4 space-y-2">
-            {filteredFees.map((fee) => {
+          <div className="mt-4 space-y-3">
+            {view !== "paid"
+              ? familyReports.map((group) => (
+                  <div
+                    key={group.key}
+                    className="rounded-2xl border border-amber-500/30 bg-amber-500/5 px-4 py-4"
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        <p className="font-medium text-white">{group.childNames.join(", ")}</p>
+                        <p className="mt-1 text-sm text-zks-text-muted">
+                          {formatPeriodMonthLabel(group.periodMonth)} ·{" "}
+                          {formatMembershipAmount(group.amountGrosze)} ·{" "}
+                          {membershipPaymentMethodLabel(group.method)}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={Boolean(confirmingFamily)}
+                        onClick={() => void confirmFamily(group.key, group.feeIds)}
+                        className="zks-btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-[11px] disabled:opacity-40"
+                      >
+                        {confirmingFamily === group.key ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                        )}
+                        Potwierdź
+                      </button>
+                    </div>
+                  </div>
+                ))
+              : null}
+          <ul className="space-y-2">
+            {filteredFees
+              .filter((fee) => view === "paid" || !hasPendingParentPaymentReport(fee))
+              .map((fee) => {
               const paid = isFeePaid(fee);
               const rowUpdating = updatingId === fee.id;
               const actionsLocked = rowUpdating || Boolean(bulkUpdating);
@@ -802,6 +857,7 @@ export default function AdminSkladkiPage() {
               );
             })}
           </ul>
+          </div>
         )}
       </PanelSection>
     </PanelPage>

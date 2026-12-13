@@ -162,13 +162,17 @@ export default function MembershipParticipantsPanel({ refreshKey = 0, onChanged 
   };
 
   const handleDelete = async (id: string) => {
-    if (!window.confirm("Usunąć uczestnika z listy opłat?")) {
+    if (
+      !window.confirm(
+        "Zabrać tę osobę z listy składek? Konto w aplikacji zostaje, a kolejne generowanie jej nie dopisze."
+      )
+    ) {
       return;
     }
 
     try {
       await deleteAdminMembershipParticipant(id);
-      toast.success("Uczestnik usunięty.");
+      toast.success("Osoba zdjęta z listy składek.");
       await load();
       await loadAppPreview();
       onChanged?.();
@@ -225,8 +229,7 @@ export default function MembershipParticipantsPanel({ refreshKey = 0, onChanged 
           Dodaj ręcznie
         </h3>
         <p className="mt-2 text-sm text-zks-text-muted">
-          Wpisz uczestnika bez aplikacji lub uzupełnij listę o osoby spoza systemu. Jeśli imię i
-          nazwisko pasują do zawodnika w aplikacji, powiązanie zostanie ustawione automatycznie.
+          Wpisz imię i nazwisko osoby, która nie korzysta z aplikacji. Zostanie zapisana na liście składek.
         </p>
 
         <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
@@ -372,7 +375,7 @@ export default function MembershipParticipantsPanel({ refreshKey = 0, onChanged 
                           className="inline-flex items-center gap-1 px-3 py-1.5 text-[11px] text-red-300 hover:text-red-200"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
-                          Usuń
+                          Usuń z listy
                         </button>
                       </div>
                     </td>

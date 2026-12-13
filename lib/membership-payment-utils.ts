@@ -25,6 +25,10 @@ export function buildTransferTitle({ childName, periodLabel }: TransferPayload) 
   return normalizeAscii(`Skladka ${childName} ${periodLabel}`).slice(0, 140);
 }
 
+export function buildFamilyTransferTitle(surname: string, periodLabel: string) {
+  return normalizeAscii(`Skladka ${surname} ${periodLabel}`).slice(0, 140);
+}
+
 export function buildTransferDetails(payload: TransferPayload) {
   const amount = formatMembershipAmount(payload.amountGrosze);
   const title = buildTransferTitle(payload);

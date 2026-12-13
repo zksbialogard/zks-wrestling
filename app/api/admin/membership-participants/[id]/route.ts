@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 
-import { deleteMembershipParticipant } from "@/lib/membership-participants-db";
+import { removeMembershipParticipantFromFees } from "@/lib/membership-participants-service";
 import { getAdminFromRequest } from "@/lib/verify-admin";
 
 type RouteContext = {
@@ -17,10 +17,11 @@ export async function DELETE(_request: Request, context: RouteContext) {
     }
 
     const { id } = await context.params;
-    await deleteMembershipParticipant(id);
+    const result = await removeMembershipParticipantFromFees(id);
     revalidatePath("/admin/skladki");
+    revalidatePath("/panel-rodzica/skladki");
 
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     console.error(error);
     return NextResponse.json(
