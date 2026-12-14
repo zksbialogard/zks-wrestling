@@ -17,6 +17,7 @@ import { deleteEvent } from "@/lib/events";
 import { fetchAdminRegistrations } from "@/lib/registrations-client";
 import { buildStartListMessage, exportStartListToExcel, shareStartListMessage } from "@/lib/start-list-export";
 import { getEventRegistrationStatus } from "@/lib/event-utils";
+import AddToCalendarButton from "@/components/calendar/AddToCalendarButton";
 import EventStatusBadge from "./EventStatusBadge";
 
 export type EventItem = {
@@ -174,6 +175,13 @@ export default function EventRow({
             <Pencil className="h-4 w-4" />
             Edytuj
           </button>
+
+          <AddToCalendarButton
+            title={event.title}
+            date={event.event_date}
+            location={event.location}
+            filename={event.title}
+          />
 
           <button
             type="button"

@@ -36,6 +36,7 @@ import {
 import { suggestedSignupWeight } from "@/lib/signup-weight";
 import { eventBackHref, registrationBulkMessage } from "@/lib/event-signup";
 import { canRegisterForEvents, isGuestRole } from "@/lib/user-roles";
+import AddToCalendarButton from "@/components/calendar/AddToCalendarButton";
 
 interface Child {
   id: string;
@@ -300,6 +301,16 @@ export default function ZgloszenieNaZawodyPage() {
               <span>Zapisy do: {formatEventDate(event.registration_deadline)}</span>
             </li>
           </ul>
+          <div className="mt-5">
+            <AddToCalendarButton
+              title={event.title}
+              date={event.event_date}
+              endDate={event.end_date}
+              location={event.location}
+              description={event.notes || undefined}
+              filename={event.title}
+            />
+          </div>
         </div>
 
         <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">

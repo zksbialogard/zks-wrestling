@@ -20,6 +20,9 @@ import {
   type RegistrationItem,
 } from "@/lib/registrations-client";
 import { buildStartListMessage, exportStartListToExcel, shareStartListMessage } from "@/lib/start-list-export";
+import { latestResultForNames } from "@/lib/latest-result";
+import { phoneCallHref } from "@/lib/people-directory";
+import type { FacebookEventResults } from "@/lib/facebook-results-types";
 
 export default function AdminEventRegistrationsPage() {
   const params = useParams();
@@ -30,6 +33,8 @@ export default function AdminEventRegistrationsPage() {
   const [loading, setLoading] = useState(true);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [editingRegistration, setEditingRegistration] = useState<RegistrationItem | null>(null);
+  const [openChildId, setOpenChildId] = useState<string | null>(null);
+  const [resultEvents, setResultEvents] = useState<FacebookEventResults[]>([]);
 
   const loadData = async () => {
     try {
@@ -51,6 +56,29 @@ export default function AdminEventRegistrationsPage() {
   useEffect(() => {
     loadData();
   }, [eventId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadResults() {
+      try {
+        const response = await fetch("/api/competition-results");
+        const payload = (await response.json()) as { results?: FacebookEventResults[] };
+        if (!cancelled) {
+          setResultEvents(payload.results || []);
+        }
+      } catch {
+        if (!cancelled) {
+          setResultEvents([]);
+        }
+      }
+    }
+
+    void loadResults();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const scratchChild = async (id: string) => {
     if (!confirm("Skreślić dziecko z listy?")) {
@@ -185,9 +213,25 @@ export default function AdminEventRegistrationsPage() {
                       {registration.child_name} {registration.child_surname}
                     </h3>
                     <p className="mt-2 text-sm text-zks-text-muted">
-                      {registration.child_birth_year} · {registration.child_weight} kg ·{" "}
-                      {registration.parent_phone || "brak telefonu"}
+                      {registration.child_birth_year}
                     </p>
+                    <button
+                      type="button"
+                      className="mt-2 text-xs font-semibold uppercase tracking-wide text-zks-gold-bright"
+                      onClick={() =>
+                        setOpenChildId((current) =>
+                          current === registration.id ? null : registration.id
+                        )
+                      }
+                    >
+                      {openChildId === registration.id ? "Ukryj" : "Szczegóły"}
+                    </button>
+                    {openChildId === registration.id ? (
+                      <StartChildDetails
+                        registration={registration}
+                        resultEvents={resultEvents}
+                      />
+                    ) : null}
                   </div>
                   <div className="flex flex-wrap gap-2">
                     <button
@@ -250,5 +294,50 @@ export default function AdminEventRegistrationsPage() {
         onSaved={loadData}
       />
     </>
+  );
+}
+
+function StartChildDetails({
+  registration,
+  resultEvents,
+}: {
+  registration: RegistrationItem;
+  resultEvents: FacebookEventResults[];
+}) {
+  const fullName = `${registration.child_name} ${registration.child_surname}`.trim();
+  const latest = latestResultForNames(resultEvents, [fullName]);
+  const callHref = phoneCallHref(registration.parent_phone || undefined);
+
+  return (
+    <dl className="mt-3 flex flex-col gap-2 rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm">
+      <div>
+        <dt className="text-zks-text-muted">Telefon rodzica</dt>
+        <dd>
+          {callHref ? (
+            <a href={callHref} className="text-zks-gold-bright">
+              {registration.parent_phone}
+            </a>
+          ) : (
+            <span className="text-white">Brak telefonu</span>
+          )}
+        </dd>
+      </div>
+      <div>
+        <dt className="text-zks-text-muted">Waga</dt>
+        <dd className="text-white">{registration.child_weight || "—"} kg</dd>
+      </div>
+      <div>
+        <dt className="text-zks-text-muted">Ostatnie miejsce</dt>
+        <dd className="text-white">
+          {latest ? (
+            <Link href={latest.href} className="text-zks-gold-bright">
+              {latest.placeLabel} · {latest.eventTitle}
+            </Link>
+          ) : (
+            "Brak opublikowanego miejsca"
+          )}
+        </dd>
+      </div>
+    </dl>
   );
 }

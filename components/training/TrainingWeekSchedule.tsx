@@ -10,6 +10,8 @@ import {
   isTrainingGroupId,
   type TrainingGroupId,
 } from "@/lib/training-groups";
+import { clubContact } from "@/components/contact/contact-content";
+import AddToCalendarButton from "@/components/calendar/AddToCalendarButton";
 
 type TrainingWeekScheduleProps = {
   groupId: TrainingGroupId;
@@ -102,6 +104,15 @@ export default function TrainingWeekSchedule({
                   {exception.message && (
                     <p className="mt-2 text-sm text-zks-text">{exception.message}</p>
                   )}
+                  <AddToCalendarButton
+                    title={`Trening ${session.groupLabel}`}
+                    date={session.dateKey}
+                    startTime={exception.new_start || session.start}
+                    endTime={exception.new_end || session.end}
+                    location={`${clubContact.street}, ${clubContact.city}`}
+                    filename={`trening-${session.dateKey}`}
+                    className="zks-btn-outline mt-3 inline-flex items-center gap-2 px-3 py-2 text-xs"
+                  />
                 </div>
               </div>
             </article>
@@ -116,6 +127,15 @@ export default function TrainingWeekSchedule({
             <p className="mt-1 text-sm text-zks-gold-bright">
               {formatTrainingTime(session.start, session.end)}
             </p>
+            <AddToCalendarButton
+              title={`Trening ${session.groupLabel}`}
+              date={session.dateKey}
+              startTime={session.start}
+              endTime={session.end}
+              location={`${clubContact.street}, ${clubContact.city}`}
+              filename={`trening-${session.dateKey}`}
+              className="zks-btn-outline mt-3 inline-flex items-center gap-2 px-3 py-2 text-xs"
+            />
           </article>
         );
       })}

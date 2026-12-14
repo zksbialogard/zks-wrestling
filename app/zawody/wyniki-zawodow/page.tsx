@@ -1,7 +1,7 @@
 export const dynamic = "force-dynamic";
 
 import EventsSectionHero from "@/components/events/EventsSectionHero";
-import CompetitionResultsList from "@/components/events/CompetitionResultsList";
+import ResultsAthleteSearch from "@/components/events/ResultsAthleteSearch";
 import {
   FACEBOOK_CLUB_PAGE_URL,
   FACEBOOK_RESULTS_YEAR,
@@ -24,7 +24,7 @@ export default async function WynikiZawodowPage() {
           description={`Starty i miejsca zawodników ZKS Białogard w sezonie ${FACEBOOK_RESULTS_YEAR}. Dane aktualizowane automatycznie z profilu klubu na Facebooku.`}
         />
 
-        <CompetitionResultsList events={results} year={FACEBOOK_RESULTS_YEAR} />
+        <ResultsAthleteSearch events={results} year={FACEBOOK_RESULTS_YEAR} />
 
         <p className="mx-auto mt-10 max-w-2xl text-center text-xs text-zks-text-muted">
           Źródło wyników:{" "}

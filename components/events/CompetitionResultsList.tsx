@@ -8,13 +8,21 @@ import { formatEventDate } from "@/lib/event-utils";
 type Props = {
   events: FacebookEventResults[];
   year: number;
+  matchesByPath?: Record<string, string[]>;
+  emptyLabel?: string;
 };
 
-export default function CompetitionResultsList({ events, year }: Props) {
+export default function CompetitionResultsList({
+  events,
+  year,
+  matchesByPath = {},
+  emptyLabel,
+}: Props) {
   if (events.length === 0) {
     return (
       <div className="zks-card mx-auto max-w-2xl rounded-2xl p-8 text-center text-zks-text-muted">
-        Wyniki z {year} roku pojawią się tutaj po synchronizacji z profilem klubu na Facebooku.
+        {emptyLabel ||
+          `Wyniki z ${year} roku pojawią się tutaj po synchronizacji z profilem klubu na Facebooku.`}
       </div>
     );
   }
@@ -23,10 +31,14 @@ export default function CompetitionResultsList({ events, year }: Props) {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <p className="zks-label text-center">Sezon {year}</p>
 
-      {events.map((event) => (
+      {events.map((event) => {
+        const path = facebookEventPath(event.event_title, event.event_date);
+        const matches = matchesByPath[path] || [];
+
+        return (
         <Link
-          key={facebookEventPath(event.event_title, event.event_date)}
-          href={facebookEventPath(event.event_title, event.event_date)}
+          key={path}
+          href={path}
           className="zks-card flex items-center gap-4 rounded-2xl p-5 text-left sm:p-6"
         >
           <Trophy className="h-6 w-6 shrink-0 text-zks-gold-bright" />
@@ -39,13 +51,19 @@ export default function CompetitionResultsList({ events, year }: Props) {
               {event.location ? ` · ${event.location}` : ""}
               {` · ${resultCountLabel(event.results.length)}`}
             </span>
+            {matches.length > 0 ? (
+              <span className="mt-2 block text-sm text-zks-gold-bright">
+                {matches.join(", ")}
+              </span>
+            ) : null}
           </span>
           <span className="inline-flex shrink-0 items-center gap-1 text-sm font-semibold text-zks-gold-bright">
             Czytaj
             <ChevronRight className="h-4 w-4" />
           </span>
         </Link>
-      ))}
+        );
+      })}
     </div>
   );
 }

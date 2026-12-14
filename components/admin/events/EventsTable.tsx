@@ -14,6 +14,8 @@ interface EventsTableProps {
   onDeleted: (id: string) => void;
   onUpdated: (event: Event) => void;
   moderatorMode?: boolean;
+  emptyTitle?: string;
+  emptyDescription?: string;
 }
 
 export default function EventsTable({
@@ -22,6 +24,8 @@ export default function EventsTable({
   onDeleted,
   onUpdated,
   moderatorMode = false,
+  emptyTitle = "Brak zawodów",
+  emptyDescription = "Dodaj pierwsze zawody klikając „Dodaj zawody”.",
 }: EventsTableProps) {
   const [editing, setEditing] = useState<EventItem | null>(null);
   const [notifying, setNotifying] = useState<EventItem | null>(null);
@@ -29,11 +33,8 @@ export default function EventsTable({
   if (!events.length) {
     return (
       <div className="zks-card p-10 text-center">
-        <h2 className="text-xl font-bold text-white">Brak zawodów</h2>
-        <p className="mt-3 text-sm text-zks-text-muted">
-          Dodaj pierwsze zawody klikając{" "}
-          <span className="text-zks-gold-bright">„Dodaj zawody”</span>.
-        </p>
+        <h2 className="text-xl font-bold text-white">{emptyTitle}</h2>
+        <p className="mt-3 text-sm text-zks-text-muted">{emptyDescription}</p>
       </div>
     );
   }

@@ -12,6 +12,8 @@ import { db } from "@/lib/firebase";
 import { fetchMyMembershipFees } from "@/lib/membership-fees-client";
 import { MEMBERSHIP_FEE_START_MONTH } from "@/lib/membership-fee-types";
 import { buildParentHomeRows, type ParentHomeEvent } from "@/lib/parent-home";
+import { buildEveOfStartCard } from "@/lib/eve-of-start";
+import { dateKeyInWarsaw } from "@/lib/date-utils";
 import {
   buildParentTrainingOverview,
   type ParentChild,
@@ -26,6 +28,7 @@ import { isTrainingGroupId, type TrainingGroupId } from "@/lib/training-groups";
 import PushOnboardingDashboardCard from "@/components/notifications/PushOnboardingDashboardCard";
 import UnreadClubAlerts from "@/components/notifications/UnreadClubAlerts";
 import LatestResultCard from "@/components/results/LatestResultCard";
+import EveOfStartCard from "@/components/parent/EveOfStartCard";
 import { PanelLoadingState, PanelPage, PanelPageHeader } from "@/components/layout/PanelLayout";
 
 type DashboardStats = {
@@ -49,6 +52,7 @@ export default function DashboardGrid() {
   });
   const [trainingOverview, setTrainingOverview] = useState<ParentTrainingOverview | null>(null);
   const [childNames, setChildNames] = useState<string[]>([]);
+  const [eveCard, setEveCard] = useState<ReturnType<typeof buildEveOfStartCard>>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -136,10 +140,29 @@ export default function DashboardGrid() {
       });
       setTrainingOverview(buildParentTrainingOverview(children, exceptionsByGroup));
       setChildNames(children.map((child) => `${child.imie} ${child.nazwisko}`.trim()));
+      setEveCard(
+        buildEveOfStartCard({
+          todayKey: dateKeyInWarsaw(),
+          events: events.map((event) => ({
+            id: event.id,
+            title: event.title,
+            event_date: event.event_date,
+            location: event.location,
+            notes: event.notes,
+          })),
+          registrations: registrations.map((item) => ({
+            eventId: item.event_id,
+            childName: `${item.child_name} ${item.child_surname}`.trim(),
+            weight: item.child_weight,
+            status: item.status,
+          })),
+        })
+      );
     } catch {
       setStats({ unpaidMembershipFees: 0, nextEvent: null });
       setTrainingOverview(null);
       setChildNames([]);
+      setEveCard(null);
     } finally {
       setLoading(false);
     }
@@ -167,6 +190,7 @@ export default function DashboardGrid() {
       ) : (
         <div className="flex flex-col gap-3">
           <LatestResultCard names={childNames} />
+          {eveCard ? <EveOfStartCard card={eveCard} /> : null}
           {rows.map((row) => (
             <Link
               key={row.id}
