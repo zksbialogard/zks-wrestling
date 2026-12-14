@@ -9,7 +9,7 @@ const footerLinks = [
 export default function Footer() {
   return (
     <footer className="mt-16 border-t border-white/10 bg-[#0e0e12]">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-6">
+      <div className="page-gutter mx-auto flex max-w-7xl flex-col items-center gap-4 py-10 text-center">
         <p className="font-[family-name:var(--font-heading)] text-sm font-bold uppercase tracking-[0.18em] text-white">
           ZKS Białogard
         </p>

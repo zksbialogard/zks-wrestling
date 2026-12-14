@@ -63,7 +63,7 @@ export default function AboutClubSection({ variant = "home" }: AboutClubSectionP
 
         className={`relative mx-auto w-full ${
 
-          isPage ? "max-w-7xl px-4 sm:px-6" : "max-w-7xl px-4 sm:px-6"
+          isPage ? "max-w-7xl" : "page-gutter max-w-7xl"
 
         }`}
 

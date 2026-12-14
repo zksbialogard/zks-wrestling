@@ -28,7 +28,7 @@ export default function HeroContent({ nextEvent }: { nextEvent: HomeNextEvent | 
         initial={{ opacity: 0, y: 32 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7 }}
-        className="mt-6 font-[family-name:var(--font-heading)] text-6xl font-bold leading-none text-gradient-gold sm:text-7xl lg:text-8xl"
+        className="hero-title font-[family-name:var(--font-heading)] font-bold text-gradient-gold"
       >
         ZKS
       </motion.h1>
@@ -37,7 +37,7 @@ export default function HeroContent({ nextEvent }: { nextEvent: HomeNextEvent | 
         initial={{ opacity: 0, y: 36 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.12, duration: 0.7 }}
-        className="font-[family-name:var(--font-heading)] text-5xl font-bold leading-none text-white sm:text-6xl lg:text-7xl"
+        className="hero-place font-[family-name:var(--font-heading)] font-bold text-white"
       >
         BIAŁOGARD
       </motion.h2>
@@ -46,12 +46,12 @@ export default function HeroContent({ nextEvent }: { nextEvent: HomeNextEvent | 
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 0.35 }}
-        className="mt-5 font-[family-name:var(--font-heading)] text-sm font-medium uppercase tracking-[0.2em] text-zks-text sm:text-base"
+        className="hero-motto"
       >
         <span className="text-zks-gold-mid">Charakter</span>
-        <span className="mx-2 text-zks-gold-deep">•</span>
+        <span className="text-zks-gold-deep" aria-hidden="true">•</span>
         <span className="text-zks-gold-mid">Walka</span>
-        <span className="mx-2 text-zks-gold-deep">•</span>
+        <span className="text-zks-gold-deep" aria-hidden="true">•</span>
         <span className="text-zks-gold-mid">Ciężka Praca</span>
       </motion.p>
 

@@ -6,7 +6,7 @@ import type { Event } from "@/lib/events";
 export default function UpcomingEvents({ events }: { events: Event[] }) {
   return (
     <section className="w-full py-16 sm:py-20 lg:py-24">
-      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+      <div className="page-gutter mx-auto w-full max-w-7xl">
         <div className="mb-10 text-center sm:mb-12">
           <h2 className="font-[family-name:var(--font-heading)] text-3xl font-black uppercase text-white sm:text-4xl lg:text-5xl">
             Najbliższe

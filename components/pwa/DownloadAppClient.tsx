@@ -178,7 +178,7 @@ export default function DownloadAppClient() {
 
   return (
     <main className="app-page">
-      <div className="mx-auto flex w-full max-w-4xl flex-col items-center px-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-col items-center">
         <div className="download-hero zks-card w-full max-w-2xl border-zks-gold-mid/25 p-6 text-center sm:p-10">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl border border-zks-gold-mid/30 bg-zks-gold/10 p-3">
             <ClubLogo size={64} glow priority />

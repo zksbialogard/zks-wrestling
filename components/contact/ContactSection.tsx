@@ -24,8 +24,7 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
       <section className="relative w-full overflow-hidden py-16 sm:py-20">
         <div className="absolute inset-0 z-0 bg-gradient-to-b from-zks-black via-zks-black-soft to-zks-black" />
         <div
-          className="relative z-10 mx-auto w-full max-w-3xl text-center"
-          style={{ paddingInline: "1.5rem" }}
+          className="page-gutter relative z-10 mx-auto w-full max-w-3xl text-center"
         >
           <p className="zks-label">{contactIntro.label}</p>
           <h2 className="mt-4 font-[family-name:var(--font-heading)] text-3xl font-bold uppercase text-white sm:text-4xl">
@@ -68,7 +67,7 @@ export default function ContactSection({ variant = "page" }: ContactSectionProps
       <div
         className={
           isPage
-            ? "relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6"
+            ? "relative z-10 mx-auto w-full max-w-7xl"
             : "relative z-10 mx-auto w-[min(56rem,calc(100%-2rem))] shrink-0 px-4 sm:w-[min(56rem,calc(100%-3rem))] sm:px-6"
         }
       >

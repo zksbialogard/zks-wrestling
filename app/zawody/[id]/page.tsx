@@ -232,7 +232,7 @@ export default function ZgloszenieNaZawodyPage() {
 
   if (eventLoading) {
     return (
-      <main className="min-h-screen px-5 py-14 sm:px-8">
+      <main className="page-gutter min-h-screen py-14">
         <div className="mx-auto max-w-4xl">
           <EventsLoadingState />
         </div>
@@ -242,7 +242,7 @@ export default function ZgloszenieNaZawodyPage() {
 
   if (!event) {
     return (
-      <main className="min-h-screen px-5 py-14 sm:px-8">
+      <main className="page-gutter min-h-screen py-14">
         <div className="mx-auto max-w-4xl text-center">
           <div className="zks-card rounded-2xl p-10">
             <h1 className="font-[family-name:var(--font-heading)] text-3xl font-bold uppercase text-white">
@@ -268,7 +268,7 @@ export default function ZgloszenieNaZawodyPage() {
     <main className="relative min-h-screen overflow-hidden pb-20">
       <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-zks-gold/10 blur-[120px]" />
 
-      <section className="relative mx-auto max-w-4xl px-5 py-10 sm:px-8 sm:py-14">
+      <section className="page-gutter relative mx-auto max-w-4xl py-10 sm:py-14">
         <Link
           href={eventBackHref(profile?.rola)}
           className="mb-8 inline-flex items-center gap-2 text-sm text-zks-text-muted transition hover:text-zks-gold-bright"

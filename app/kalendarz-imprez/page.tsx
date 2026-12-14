@@ -32,7 +32,7 @@ export default function KalendarzImprezPage() {
       <div className="pointer-events-none absolute -left-24 top-20 h-72 w-72 rounded-full bg-zks-gold/10 blur-[120px]" />
       <div className="pointer-events-none absolute -right-20 bottom-10 h-80 w-80 rounded-full bg-zks-gold-deep/10 blur-[140px]" />
 
-      <section className="relative mx-auto w-full max-w-6xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <section className="relative mx-auto w-full max-w-6xl py-12 sm:py-16 lg:py-20">
         <EventsSectionHero
           title="Kalendarz"
           titleAccent="imprez"

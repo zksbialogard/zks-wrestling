@@ -53,7 +53,7 @@ export default function Navbar() {
           : "bg-gradient-to-b from-zks-black/85 to-transparent"
       }`}
     >
-      <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-4">
+      <div className="page-gutter-safe mx-auto flex h-20 max-w-7xl items-center gap-3 lg:gap-4">
         <div className="flex min-w-0 flex-1 justify-start lg:flex-none">
           <Logo />
         </div>
