@@ -13,6 +13,7 @@ export type FirestoreUserRecord = {
   nazwisko?: string;
   rola?: string;
   grupaTreningowa?: TrainingGroupId;
+  akceptacja?: string;
 };
 
 export async function getFirestoreUser(userDocId: string): Promise<FirestoreUserRecord | null> {
@@ -59,4 +60,36 @@ export async function updateUserRole(userDocId: string, rola: string) {
     rola,
     grupaTreningowa: rola === "zawodnik" ? existing.grupaTreningowa || "srednia" : undefined,
   };
+}
+
+export async function decideAccountApproval(
+  userDocId: string,
+  decision: "zaakceptowane" | "odrzucone"
+) {
+  const existing = await getFirestoreUser(userDocId);
+
+  if (!existing) {
+    throw new Error("Nie znaleziono konta.");
+  }
+
+  if (existing.akceptacja !== "oczekuje") {
+    throw new Error("To konto nie czeka na akceptację.");
+  }
+
+  if (decision === "zaakceptowane") {
+    await updateDoc(doc(getServerFirestore(), "users", userDocId), {
+      akceptacja: "zaakceptowane",
+      updatedAt: new Date(),
+    });
+
+    return { ...existing, akceptacja: "zaakceptowane" as const };
+  }
+
+  await updateDoc(doc(getServerFirestore(), "users", userDocId), {
+    akceptacja: "odrzucone",
+    rola: "gosc",
+    updatedAt: new Date(),
+  });
+
+  return { ...existing, akceptacja: "odrzucone" as const, rola: "gosc" };
 }

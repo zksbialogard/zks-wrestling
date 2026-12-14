@@ -6,6 +6,7 @@ import { ArrowRight } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminPageHeader from "@/components/admin/AdminPageHeader";
+import PendingAccountsNotice from "@/components/admin/PendingAccountsNotice";
 import UpcomingEventsTable from "@/components/admin/UpcomingEventsTable";
 import { PanelLoadingState, PanelPage } from "@/components/layout/PanelLayout";
 import { buildAdminHomeRows, reportedFeePreviewLine } from "@/lib/admin-home";
@@ -77,6 +78,7 @@ export default function AdminDashboard() {
         <PanelLoadingState label="Ładowanie pulpitu..." />
       ) : (
         <div className="flex flex-col gap-3">
+          <PendingAccountsNotice />
           {rows.map((row) => (
             <Link
               key={row.id}

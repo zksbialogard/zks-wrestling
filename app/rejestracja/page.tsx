@@ -71,6 +71,7 @@ export default function RejestracjaPage() {
         telefon,
         email,
         rola: accountType === "zawodnik" ? "zawodnik" : "rodzic",
+        akceptacja: "oczekuje",
         createdAt: new Date(),
       };
 
@@ -82,7 +83,7 @@ export default function RejestracjaPage() {
 
       await sendEmailVerification(userCredential.user);
 
-      toast.success("Konto utworzone! Sprawdź email i potwierdź rejestrację.");
+      toast.success("Konto utworzone. Klub je sprawdzi i dopiero wtedy otworzy panel.");
 
       router.push("/login");
     } catch (error: unknown) {

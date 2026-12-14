@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   canAccessAdminPath,
   getPanelHref,
+  getPanelHrefForProfile,
   hasParentPanelAccess,
   isPanelPathAllowedForRole,
 } from "./panel-routes";
@@ -33,6 +34,14 @@ test("powiadomienia są dostępne dla każdej roli z panelem", () => {
   }
 
   assert.equal(isPanelPathAllowedForRole("/powiadomienia", "gosc"), false);
+});
+
+test("konto bez akceptacji klubu nie wchodzi do panelu", () => {
+  assert.equal(
+    getPanelHrefForProfile({ rola: "rodzic", akceptacja: "oczekuje" }),
+    "/konto/oczekuje"
+  );
+  assert.equal(getPanelHrefForProfile({ rola: "rodzic" }), "/panel-rodzica");
 });
 
 test("admin widzi cały panel", () => {

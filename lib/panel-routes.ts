@@ -1,4 +1,5 @@
 import { canAccessPanel, isGuestRole, isLimitedStaffRole } from "./user-roles";
+import { isAccountApproved } from "./account-approval";
 
 const LIMITED_ADMIN_PREFIXES = [
   "/admin/plan",
@@ -49,6 +50,14 @@ export function getPanelHref(rola?: string): string {
   }
 
   return "/panel-rodzica";
+}
+
+export function getPanelHrefForProfile(profile?: { rola?: string; akceptacja?: string | null }) {
+  if (profile && !isAccountApproved(profile.akceptacja)) {
+    return "/konto/oczekuje";
+  }
+
+  return getPanelHref(profile?.rola);
 }
 
 export function getPanelLabel(rola?: string): string {

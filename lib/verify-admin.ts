@@ -1,4 +1,5 @@
 import { isClubStaffRole } from "./user-roles";
+import { isAccountApproved } from "./account-approval";
 
 const firebaseConfig = {
   apiKey:
@@ -184,7 +185,7 @@ export async function getUserFromRequest(request: Request) {
 
   const profile = await getUserProfileViaRest(user.localId);
 
-  if (!profile) {
+  if (!profile || !isAccountApproved(profile.akceptacja)) {
     return null;
   }
 

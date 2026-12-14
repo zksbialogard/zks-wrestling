@@ -10,6 +10,7 @@ import {
   isProtectedPanelPath,
 } from "@/lib/panel-routes";
 import { canAccessPanel, isClubStaffRole, isGuestRole } from "@/lib/user-roles";
+import { isAccountApproved } from "@/lib/account-approval";
 
 type Props = {
   children: React.ReactNode;
@@ -39,6 +40,11 @@ export default function AuthGuard({
 
     if (!profile) {
       router.replace("/");
+      return;
+    }
+
+    if (!isAccountApproved(profile.akceptacja)) {
+      router.replace("/konto/oczekuje");
       return;
     }
 
@@ -93,7 +99,7 @@ export default function AuthGuard({
     );
   }
 
-  if (!user || !profile) {
+  if (!user || !profile || !isAccountApproved(profile.akceptacja)) {
     return null;
   }
 

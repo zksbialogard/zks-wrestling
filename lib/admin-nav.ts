@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import { isLimitedStaffRole } from "./user-roles";
 import {
+  Bell,
   CalendarDays,
   Dumbbell,
   Film,
@@ -8,10 +9,10 @@ import {
   LayoutDashboard,
   Newspaper,
   Trophy,
+  UserCheck,
   UserRound,
   Users,
   Wallet,
-  Bell,
 } from "lucide-react";
 
 export type AdminNavItem = {
@@ -42,7 +43,7 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     name: "Ludzie",
     href: "/admin/ludzie",
     icon: Users,
-    matches: ["/admin/ludzie", "/admin/zawodnicy", "/admin/uzytkownicy"],
+    matches: ["/admin/ludzie", "/admin/zawodnicy", "/admin/uzytkownicy", "/admin/konta"],
   },
   {
     id: "skladki",
@@ -85,6 +86,12 @@ export const ADMIN_LUDZIE_LINKS: AdminSectionLink[] = [
     title: "Zawodnicy",
     description: "Lista dzieci, grupy i dane startowe.",
     icon: Users,
+  },
+  {
+    href: "/admin/konta",
+    title: "Nowe konta",
+    description: "Akceptacja rodzica albo zawodnika z klubu.",
+    icon: UserCheck,
   },
   {
     href: "/admin/uzytkownicy",

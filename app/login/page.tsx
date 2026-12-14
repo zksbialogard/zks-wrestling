@@ -9,9 +9,10 @@ import { toast } from "sonner";
 import AuthLayout from "@/components/auth/AuthLayout";
 import AuthField from "@/components/auth/AuthField";
 import { useAuth } from "@/components/auth/AuthProvider";
-import { getPanelHref, isPanelPathAllowedForRole } from "@/lib/panel-routes";
+import { getPanelHrefForProfile, isPanelPathAllowedForRole } from "@/lib/panel-routes";
 import { loginAsGuest } from "@/lib/guest-auth";
 import { isGuestRole } from "@/lib/user-roles";
+import { isAccountApproved } from "@/lib/account-approval";
 import { requestPasswordReset } from "@/lib/password-reset-client";
 import { auth } from "@/lib/firebase";
 
@@ -31,6 +32,11 @@ function LoginForm() {
   useEffect(() => {
     if (!ready || !user || !profile) return;
 
+    if (!isAccountApproved(profile.akceptacja)) {
+      router.replace("/konto/oczekuje");
+      return;
+    }
+
     if (isGuestRole(profile.rola)) {
       router.replace("/");
       return;
@@ -39,7 +45,7 @@ function LoginForm() {
     const destination =
       nextPath && isPanelPathAllowedForRole(nextPath, profile.rola)
         ? nextPath
-        : getPanelHref(profile.rola);
+        : getPanelHrefForProfile(profile);
 
     router.replace(destination);
   }, [ready, user, profile, nextPath, router]);

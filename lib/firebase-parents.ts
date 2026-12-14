@@ -1,4 +1,5 @@
 import { coercePhoneValue } from "./messaging";
+import { isAccountApproved } from "./account-approval";
 import type { ParentUser } from "./parent-users-db";
 
 const firebaseConfig = {
@@ -31,8 +32,9 @@ function parseUserFromDocument(
   const fields = document.fields || {};
   const uid = fields.uid?.stringValue?.trim();
   const rola = fields.rola?.stringValue?.trim();
+  const akceptacja = fields.akceptacja?.stringValue;
 
-  if (!uid || rola !== expectedRole) {
+  if (!uid || rola !== expectedRole || !isAccountApproved(akceptacja)) {
     return null;
   }
 

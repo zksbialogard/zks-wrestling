@@ -9,6 +9,7 @@ import {
 } from "firebase/firestore";
 
 import { fetchParentUsersFromFirestore } from "./firebase-parents";
+import { isAccountApproved } from "./account-approval";
 import { coercePhoneValue } from "./messaging";
 import { sanitizeNotifyResult } from "./notify-result-utils";
 import { renderTemplate, type TemplateKey } from "./message-templates";
@@ -104,7 +105,7 @@ async function loadParentUsersFromFirestoreSdk(): Promise<ParentUser[]> {
       const uid = (data.uid as string) || item.id;
       const rola = data.rola as string | undefined;
 
-      if (rola !== "rodzic" || !uid) {
+      if (rola !== "rodzic" || !uid || !isAccountApproved(data.akceptacja)) {
         continue;
       }
 
@@ -151,7 +152,7 @@ async function loadClubMembersFromFirestoreSdk(): Promise<ParentUser[]> {
       const uid = (data.uid as string) || item.id;
       const rola = data.rola as string | undefined;
 
-      if (!receivesClubNotifications(rola) || !uid) {
+      if (!receivesClubNotifications(rola) || !uid || !isAccountApproved(data.akceptacja)) {
         continue;
       }
 

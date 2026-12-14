@@ -25,7 +25,7 @@ import {
 } from "firebase/firestore";
 
 import { auth, db } from "@/lib/firebase";
-import { getPanelHref } from "@/lib/panel-routes";
+import { getPanelHrefForProfile } from "@/lib/panel-routes";
 import type { TrainingGroupId } from "@/lib/training-groups";
 
 export type UserProfile = {
@@ -37,6 +37,7 @@ export type UserProfile = {
   telefon?: string;
   rola?: string;
   grupaTreningowa?: TrainingGroupId;
+  akceptacja?: string;
 };
 
 type AuthContextValue = {
@@ -132,7 +133,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // Profil odświeża się na żywo przez onSnapshot — zostawione dla kompatybilności.
   }, []);
 
-  const panelHref = getPanelHref(profile?.rola);
+  const panelHref = getPanelHrefForProfile(profile ?? undefined);
 
   const value = useMemo(
     () => ({
