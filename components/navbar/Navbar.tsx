@@ -49,8 +49,8 @@ export default function Navbar() {
       transition={{ duration: 0.5 }}
       className={`navbar-shell fixed left-0 right-0 top-0 z-50 transition-all duration-300 ${
         scrolled
-          ? "border-b border-zks-gold-mid/20 bg-zks-black/95 shadow-lg shadow-black/40 backdrop-blur-xl"
-          : "bg-gradient-to-b from-zks-black/80 to-transparent"
+          ? "border-b border-white/10 bg-zks-black/92 shadow-lg shadow-black/40 backdrop-blur-xl"
+          : "bg-gradient-to-b from-zks-black/85 to-transparent"
       }`}
     >
       <div className="mx-auto flex h-20 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:gap-4">

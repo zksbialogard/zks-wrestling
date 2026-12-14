@@ -20,24 +20,18 @@ export default function AdminSectionHub({ title, description, items, extra }: Ad
       <AdminPageHeader title={title} description={description} />
       {extra}
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="hub-grid">
         {items.map((item) => {
           const Icon = item.icon;
 
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group rounded-xl border border-zks-gold-mid/15 bg-zks-black p-5 transition hover:border-zks-gold-mid/40"
-            >
-              <div className="flex items-center justify-between">
-                <NavGlyph icon={Icon} active size="lg" />
-                <ChevronRight className="h-5 w-5 text-zks-text-muted transition group-hover:text-zks-gold-bright" />
-              </div>
-              <h2 className="mt-5 font-[family-name:var(--font-heading)] text-lg font-bold uppercase text-white">
-                {item.title}
-              </h2>
-              <p className="mt-2 text-sm leading-relaxed text-zks-text-muted">{item.description}</p>
+            <Link key={item.href} href={item.href} className="hub-link">
+              <NavGlyph icon={Icon} active size="md" />
+              <span className="hub-link-copy">
+                <h2 className="hub-link-title">{item.title}</h2>
+                <p className="hub-link-text">{item.description}</p>
+              </span>
+              <ChevronRight className="hub-link-chevron" strokeWidth={2.25} />
             </Link>
           );
         })}

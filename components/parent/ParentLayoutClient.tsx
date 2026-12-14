@@ -15,12 +15,11 @@ export default function ParentLayoutClient({
 }) {
   return (
     <AuthGuard requireRole="rodzic">
-      <div className="panel-shell text-white">
+      <div className="admin-shell flex min-h-screen bg-zks-black text-white">
         <ParentPushBootstrap />
-        <ParentHeader />
-
-        <div className="mx-auto flex max-w-7xl">
-          <ParentNav />
+        <ParentNav />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <ParentHeader />
           <PanelMain>
             <PanelAlerts>
               <PushPrompt role="rodzic" />

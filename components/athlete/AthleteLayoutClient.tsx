@@ -14,12 +14,11 @@ export default function AthleteLayoutClient({
 }) {
   return (
     <AuthGuard requireRole="zawodnik">
-      <div className="panel-shell text-white">
+      <div className="admin-shell flex min-h-screen bg-zks-black text-white">
         <AthletePushBootstrap />
-        <AthleteHeader />
-
-        <div className="mx-auto flex max-w-7xl">
-          <AthleteNav />
+        <AthleteNav />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <AthleteHeader />
           <PanelMain>
             <PanelAlerts>
               <PushPrompt role="zawodnik" />

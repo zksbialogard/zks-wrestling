@@ -21,7 +21,11 @@ type PanelSectionProps = {
 };
 
 export function PanelMain({ children }: { children: ReactNode }) {
-  return <div className="panel-main">{children}</div>;
+  return (
+    <main className="panel-main">
+      <div className="panel-workspace">{children}</div>
+    </main>
+  );
 }
 
 export function PanelAlerts({ children }: { children: ReactNode }) {

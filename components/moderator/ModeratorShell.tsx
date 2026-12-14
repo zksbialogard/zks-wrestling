@@ -28,7 +28,7 @@ export default function ModeratorShell({
       <div className="flex min-w-0 flex-1 flex-col">
         <ModeratorTopbar onLogout={handleLogout} />
         <main className="panel-admin-main">
-          <div className="panel-page mx-auto flex w-full max-w-7xl flex-col gap-4">
+          <div className="panel-workspace">
             <PushPrompt role="klub" />
             {children}
           </div>

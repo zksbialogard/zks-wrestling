@@ -11,7 +11,7 @@ export default function ParentMobileNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-zks-gold-mid/20 bg-zks-black/95 backdrop-blur-xl lg:hidden">
+    <nav className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-zks-black/95 backdrop-blur-xl lg:hidden">
       <div className="mx-auto grid max-w-lg grid-cols-4 gap-0.5 px-1 py-1.5">
         {parentNavLinks.map((link) => {
           const Icon = link.icon;

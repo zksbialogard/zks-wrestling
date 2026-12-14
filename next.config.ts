@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  env: {
+    NEXT_PUBLIC_APP_VERSION:
+      process.env.VERCEL_GIT_COMMIT_SHA?.trim() ||
+      process.env.VERCEL_DEPLOYMENT_ID?.trim() ||
+      "dev",
+  },
 };
 
 export default withPWA(nextConfig);

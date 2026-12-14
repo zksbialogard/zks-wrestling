@@ -37,7 +37,7 @@ export default async function Home() {
     : null;
 
   return (
-    <main className="min-h-screen w-full bg-black text-white">
+    <main className="min-h-screen w-full text-white">
       <OrganizationJsonLd />
       <Hero nextEvent={nextEvent} />
 
