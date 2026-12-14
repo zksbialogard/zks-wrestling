@@ -77,7 +77,7 @@ type PageMetadataInput = {
 export function createPageMetadata(input: PageMetadataInput): Metadata {
   const description = input.description || SITE_DEFAULT_DESCRIPTION;
   const canonical = absoluteUrl(input.path);
-  const ogImage = input.ogImage || absoluteUrl("/logo-shield.png");
+  const ogImage = input.ogImage || absoluteUrl("/icons/icon-512.png");
 
   return {
     title: input.title,
@@ -137,7 +137,7 @@ export function createRootMetadata(): Metadata {
       description: SITE_DEFAULT_DESCRIPTION,
       images: [
         {
-          url: absoluteUrl("/logo-shield.png"),
+          url: absoluteUrl("/icons/icon-512.png"),
           width: 512,
           height: 512,
           alt: `${CLUB_NAME} — logo`,
@@ -148,7 +148,7 @@ export function createRootMetadata(): Metadata {
       card: "summary_large_image",
       title: APP_NAME,
       description: SITE_DEFAULT_DESCRIPTION,
-      images: [absoluteUrl("/logo-shield.png")],
+      images: [absoluteUrl("/icons/icon-512.png")],
     },
     robots: {
       index: true,
@@ -166,8 +166,11 @@ export function createRootMetadata(): Metadata {
       title: "ZKS Manager",
     },
     icons: {
-      icon: [{ url: "/logo-shield.png", type: "image/png" }],
-      apple: [{ url: "/logo-shield.png", type: "image/png" }],
+      icon: [
+        { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      ],
+      apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
     },
     other: {
       "mobile-web-app-capable": "yes",

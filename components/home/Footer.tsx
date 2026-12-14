@@ -8,16 +8,19 @@ const footerLinks = [
 
 export default function Footer() {
   return (
-    <footer className="mt-10 w-full border-t border-yellow-500 py-10 text-center text-gray-400">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6">
-        <nav className="mb-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm">
+    <footer className="mt-16 border-t border-zks-gold-mid/20 bg-zks-charcoal">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 px-4 py-10 text-center sm:px-6">
+        <p className="font-[family-name:var(--font-heading)] text-sm font-bold uppercase tracking-[0.18em] text-white">
+          ZKS Białogard
+        </p>
+        <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-sm text-zks-text-muted">
           {footerLinks.map((link) => (
-            <Link key={link.href} href={link.href} className="transition hover:text-white">
+            <Link key={link.href} href={link.href} className="transition hover:text-zks-gold-bright">
               {link.label}
             </Link>
           ))}
         </nav>
-        © 2026 ZKS Białogard
+        <p className="text-xs text-zks-text-muted">© 2026 ZKS Białogard</p>
       </div>
     </footer>
   );
