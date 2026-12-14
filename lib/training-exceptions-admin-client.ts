@@ -7,7 +7,7 @@ type CreateTrainingExceptionInput = {
   status: "cancelled" | "rescheduled";
   new_start?: string;
   new_end?: string;
-  message: string;
+  message?: string;
   notify?: {
     email?: boolean;
     sms?: boolean;

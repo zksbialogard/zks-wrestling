@@ -26,8 +26,13 @@ export default function AdminTreningiPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
 
-    if (!sessionDate || !message.trim()) {
-      toast.error("Uzupełnij datę treningu i komunikat.");
+    if (!sessionDate) {
+      toast.error("Uzupełnij datę treningu.");
+      return;
+    }
+
+    if (status !== "cancelled" && !message.trim()) {
+      toast.error("Uzupełnij komunikat dla przełożonego treningu.");
       return;
     }
 
@@ -45,7 +50,7 @@ export default function AdminTreningiPage() {
         status,
         new_start: status === "rescheduled" ? newStart : undefined,
         new_end: status === "rescheduled" ? newEnd : undefined,
-        message: message.trim(),
+        message: status === "cancelled" ? "" : message.trim(),
         notify: {
           inApp: notifyInApp,
           push: notifyPush,
@@ -138,18 +143,20 @@ export default function AdminTreningiPage() {
           </>
         )}
 
-        <label className="md:col-span-2 block space-y-2">
-          <span className="text-xs font-medium uppercase tracking-[0.15em] text-zks-gold-mid">
-            Komunikat dla grupy
-          </span>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            rows={4}
-            placeholder="Np. Trening odwołany z powodu remontu sali."
-            className="w-full rounded-lg border border-zks-gold-mid/30 bg-zks-black px-4 py-3.5 text-sm text-white outline-none"
-          />
-        </label>
+        {status !== "cancelled" ? (
+          <label className="md:col-span-2 block space-y-2">
+            <span className="text-xs font-medium uppercase tracking-[0.15em] text-zks-gold-mid">
+              Komunikat dla grupy
+            </span>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={4}
+              placeholder="Np. Trening przeniesiony na inną salę."
+              className="w-full rounded-lg border border-zks-gold-mid/30 bg-zks-black px-4 py-3.5 text-sm text-white outline-none"
+            />
+          </label>
+        ) : null}
 
         <div className="md:col-span-2 space-y-3 rounded-xl border border-zks-gold-mid/20 p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-white">

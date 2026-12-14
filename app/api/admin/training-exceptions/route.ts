@@ -9,6 +9,7 @@ import {
   isTrainingGroupId,
   type TrainingGroupId,
 } from "@/lib/training-groups";
+import { trainingExceptionNotice } from "@/lib/training-exception-notice";
 import { getAdminFromRequest } from "@/lib/verify-admin";
 
 type TrainingExceptionBody = {
@@ -52,9 +53,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Wybierz poprawną grupę treningową." }, { status: 400 });
     }
 
-    if (!body.session_date || !body.status || !body.message?.trim()) {
+    if (!body.session_date || !body.status) {
       return NextResponse.json(
-        { error: "Uzupełnij datę, status i komunikat." },
+        { error: "Uzupełnij datę i status." },
+        { status: 400 }
+      );
+    }
+
+    if (body.status !== "cancelled" && !body.message?.trim()) {
+      return NextResponse.json(
+        { error: "Uzupełnij komunikat dla przełożonego treningu." },
         { status: 400 }
       );
     }
@@ -77,13 +85,19 @@ export async function POST(request: Request) {
       original_end: group.end,
       new_start: body.new_start,
       new_end: body.new_end,
-      message: body.message.trim(),
+      message: body.status === "cancelled" ? "" : body.message?.trim() || "",
     });
 
-    const defaultMessage =
-      body.status === "cancelled"
-        ? `Trening ${group.label} w dniu ${dateLabel} (${group.start}–${group.end}) został odwołany. ${body.message.trim()}`
-        : `Trening ${group.label} w dniu ${dateLabel} został przełożony na godz. ${body.new_start}–${body.new_end}. ${body.message.trim()}`;
+    const defaultMessage = trainingExceptionNotice({
+      status: body.status,
+      groupLabel: group.label,
+      dateLabel,
+      originalStart: group.start,
+      originalEnd: group.end,
+      newStart: body.new_start,
+      newEnd: body.new_end,
+      message: body.message,
+    });
 
     const notifyResult = await notifyTrainingGroup({
       groupId: body.group_id,

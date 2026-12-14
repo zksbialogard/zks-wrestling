@@ -70,9 +70,6 @@ export default function TrainingWeekSchedule({
                   <p className="mt-1 text-sm text-zks-text-muted">
                     Planowane: {formatTrainingTime(session.start, session.end)}
                   </p>
-                  {exception.message && (
-                    <p className="mt-2 text-sm text-zks-text">{exception.message}</p>
-                  )}
                 </div>
               </div>
             </article>
